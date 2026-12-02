@@ -284,6 +284,17 @@ def test_terms_index_global_and_type_scopes(facet_client):
     )
     assert parse_qs(urlsplit(term_link).query) == {"category": ["History"]}
 
+    response = facet_client.get("/library/terms/genre")
+    assert response.status_code == 200
+    page = _PageLinks()
+    page.feed(response.text)
+    term_link = next(
+        link
+        for link in page.links
+        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+    )
+    assert parse_qs(urlsplit(term_link).query) == {"genre": ["History"]}
+
     response = facet_client.get("/library/terms/genre/videogame")
     assert response.status_code == 200
     assert "Video Games" in response.text
@@ -333,6 +344,16 @@ def test_terms_index_filters_sorts_and_paginates(facet_client, facet_catalog):
     assert any("q=vOl&page=1" in link for link in page.links)
 
 
+def test_terms_index_pagination_without_search_query(facet_client):
+    response = facet_client.get("/library/terms/category")
+    assert response.status_code == 200
+    page = _PageLinks()
+    page.feed(response.text)
+    next_link = next(link for link in page.links if "page=2" in link)
+    assert urlsplit(next_link).path == "/library/terms/category"
+    assert parse_qs(urlsplit(next_link).query) == {"page": ["2"]}
+
+
 def test_terms_index_encodes_names_and_shows_empty_results(facet_client, facet_catalog):
     conn, _ = facet_catalog
     value = "A&B / 100% <tag>"
@@ -357,6 +378,26 @@ def test_terms_index_encodes_names_and_shows_empty_results(facet_client, facet_c
     response = facet_client.get("/library/terms/category/book", params={"q": "missing"})
     assert response.status_code == 200
     assert "No matching terms." in response.text
+
+
+def test_terms_index_does_not_link_overlong_terms(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    long_term = "x" * 501
+    conn.execute(
+        text("UPDATE book SET category = :value WHERE myoid = 1"),
+        {"value": long_term},
+    )
+    conn.commit()
+
+    response = facet_client.get("/library/terms/category/book", params={"q": "x"})
+    assert response.status_code == 200
+    assert long_term in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    assert not any(
+        urlsplit(link).path == "/library/browse/book" and urlsplit(link).query
+        for link in page.links
+    )
 
 
 def test_terms_index_reports_unavailable_cached_names(facet_client, monkeypatch):

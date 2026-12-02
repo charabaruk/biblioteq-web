@@ -221,16 +221,21 @@ def terms_index(
     terms = [
         {
             "name": name,
-            "url": _query_url(
-                f"/browse/{type_key}" if type_key else "/search",
-                [(facet_key, name)],
+            "url": (
+                _query_url(
+                    f"/browse/{type_key}" if type_key else "/search",
+                    [(facet_key, name)],
+                )
+                if len(name) <= MAX_FACET_VALUE_LENGTH
+                else None
             ),
         }
         for name in filtered[start : start + page_size]
     ]
     result = Page(terms, len(filtered), current_page, page_size)
     path = f"/terms/{facet_key}" + (f"/{type_key}" if type_key else "")
-    pager = _query_url(path, [("q", q)] if q is not None else [])
+    pager_params = [("q", q)] if q is not None else []
+    pager = f"{path}?{urlencode(pager_params)}"
     return templates.TemplateResponse(
         request,
         "terms.html",

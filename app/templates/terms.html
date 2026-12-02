@@ -12,7 +12,7 @@
 </form>
 {% if result.items %}
 <ul class="term-list">
-  {% for term in result.items %}<li><a href="{{ base }}{{ term.url }}">{{ term.name }}</a></li>{% endfor %}
+  {% for term in result.items %}<li>{% if term.url %}<a href="{{ base }}{{ term.url }}">{{ term.name }}</a>{% else %}{{ term.name }}{% endif %}</li>{% endfor %}
 </ul>
 {{ pagination(result, pager) }}
 {% else %}
