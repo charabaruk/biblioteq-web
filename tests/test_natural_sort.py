@@ -240,6 +240,93 @@ def test_series_lookup_for_book_and_other_types(conn_and_catalog):
     assert repository.get_series(conn, catalog, other, "Series", 1, 10) is None
 
 
+def test_book_series_filters_normalises_and_sorts_before_pagination(conn_and_catalog):
+    conn, catalog = conn_and_catalog
+    conn.execute(
+        text(
+            "INSERT INTO book (myoid, title, series_title, volume_number, quantity) "
+            "VALUES (:id, :title, :series, :volume, 1)"
+        ),
+        [
+            {"id": 100, "title": "Ten", "series": " Shared  Series ", "volume": "10"},
+            {"id": 101, "title": "Two B", "series": "Shared Series", "volume": "2"},
+            {"id": 102, "title": "Two A", "series": "Shared Series", "volume": "2"},
+            {"id": 103, "title": "Decimal", "series": "Shared Series", "volume": "1.5"},
+            {"id": 104, "title": "Four B", "series": "Shared Series", "volume": "4B"},
+            {"id": 105, "title": "Four A", "series": "Shared Series", "volume": "4A"},
+            {"id": 106, "title": "Secondary", "series": "Other\nShared Series", "volume": "1"},
+            {"id": 107, "title": "No Volume", "series": "Shared Series", "volume": None},
+            {"id": 108, "title": "Wrong Case", "series": "shared series", "volume": "3"},
+            {"id": 109, "title": "Blank", "series": " \n ", "volume": "4"},
+            {"id": 110, "title": "Null", "series": None, "volume": "5"},
+        ],
+    )
+    conn.commit()
+
+    ascending = repository.get_series(
+        conn, catalog, catalog.types["book"], "Shared Series", 1, 5, "asc", "decimal"
+    )
+    descending = repository.get_series(
+        conn, catalog, catalog.types["book"], "Shared Series", 1, 20, "desc", "decimal"
+    )
+
+    assert ascending is not None
+    assert ascending.title == "Shared Series"
+    assert ascending.items.total == 8
+    assert [item["id"] for item in ascending.items.items] == [103, 102, 101, 105, 104]
+    assert [item["volume_number"] for item in ascending.items.items] == [
+        "1.5",
+        "2",
+        "2",
+        "4A",
+        "4B",
+    ]
+    assert descending is not None
+    assert [item["id"] for item in descending.items.items] == [
+        100,
+        104,
+        105,
+        102,
+        101,
+        103,
+        107,
+        106,
+    ]
+    assert descending.items.items[-1]["volume_number"] is None
+
+    last_page = repository.get_series(
+        conn, catalog, catalog.types["book"], "Shared Series", 2, 5, "asc", "decimal"
+    )
+    assert last_page is not None
+    assert [item["id"] for item in last_page.items.items] == [100, 107, 106]
+    assert (
+        repository.get_series(
+            conn, catalog, catalog.types["book"], "Missing", 1, 5, "asc", "decimal"
+        )
+        is None
+    )
+
+
+def test_book_series_sorts_roman_numerals_as_plain_text(conn_and_catalog):
+    conn, catalog = conn_and_catalog
+    conn.execute(
+        text(
+            "INSERT INTO book (myoid, title, series_title, volume_number, quantity) "
+            "VALUES (120, 'Two', 'Roman Series', 'II', 1), "
+            "(121, 'One', 'Roman Series', 'I', 1), "
+            "(122, 'Four', 'Roman Series', 'IV', 1)"
+        )
+    )
+    conn.commit()
+
+    result = repository.get_series(
+        conn, catalog, catalog.types["book"], "Roman Series", 1, 10, "asc", "integer"
+    )
+
+    assert result is not None
+    assert [item["id"] for item in result.items.items] == [121, 120, 122]
+
+
 def test_periodical_series_breaks_issue_ties_by_primary_key(conn_and_catalog):
     conn, catalog = conn_and_catalog
     conn.execute(

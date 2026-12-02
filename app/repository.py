@@ -13,7 +13,12 @@ from natsort import natsort_keygen, ns
 from sqlalchemy import Connection, text
 
 from app.facets import FACETS, Facet, parse_values
-from app.item_titles import PUBLICATION_DATE_FORMATS, TitleValues, normalize_issue
+from app.item_titles import (
+    PUBLICATION_DATE_FORMATS,
+    TitleValues,
+    normalize_issue,
+    normalize_series_titles,
+)
 from app.item_types import (
     ITEM_TYPES,
     FieldsSection,
@@ -108,7 +113,7 @@ class Series:
 
 
 def series_title_url(spec: ItemType, title: str) -> str:
-    """Return the title-based series URL for a periodical."""
+    """Return the title-based series URL for an item type."""
     return f"/series/{spec.key}/by-title/{url_quote(title, safe='')}"
 
 
@@ -1069,7 +1074,11 @@ def get_series_by_title(
     direction: str | None = None,
     natural: str | None = None,
 ) -> Series | list[str] | None:
-    """Resolve a periodical title to unidentified issues or distinct identifiers."""
+    """Resolve a book series or a periodical title."""
+    if spec.key == "book":
+        return _book_get_series(
+            conn, catalog, spec, title, page, page_size, direction, natural
+        )
     if spec.key not in {"journal", "magazine"} or not spec.identifier or not spec.issue:
         conn.rollback()
         return None
@@ -1103,9 +1112,88 @@ def _book_get_series(
     page: int,
     page_size: int,
     direction: str | None = None,
+    natural: str | None = None,
 ) -> Series | None:
-    # TODO: requires implementation
-    return None
+    if not spec.series:
+        conn.rollback()
+        return None
+
+    series_column, volume_column = spec.series
+    rows = (
+        conn.execute(
+            text(
+                f"SELECT {quote(spec.pk)} AS id, {_text(spec.title)} AS title, "
+                f"{_text(series_column)} AS series_title, "
+                f"{_text(volume_column)} AS volume_number "
+                f"FROM {quote(spec.table)} WHERE {quote(series_column)} IS NOT NULL"
+            )
+        )
+        .mappings()
+        .all()
+    )
+    candidates = []
+    for row in rows:
+        titles = normalize_series_titles(row["series_title"])
+        if series_id not in titles:
+            continue
+        volume = _clean(row["volume_number"]) if titles[0] == series_id else ""
+        candidates.append({"id": row["id"], "title": row["title"], "volume": volume or None})
+
+    if not candidates:
+        conn.rollback()
+        return None
+
+    volume_key = title_sort_key(natural) if natural else lambda value: (value or "").casefold()
+
+    def compare(left, right):
+        left_volume = left["volume"]
+        right_volume = right["volume"]
+        if bool(left_volume) != bool(right_volume):
+            return 1 if left_volume is None else -1
+        if left_volume is not None and right_volume is not None:
+            left_key = volume_key(left_volume)
+            right_key = volume_key(right_volume)
+            comparison = (left_key > right_key) - (left_key < right_key)
+            if comparison:
+                return comparison if direction != "desc" else -comparison
+
+        left_title = (left["title"] or "").casefold()
+        right_title = (right["title"] or "").casefold()
+        comparison = (left_title > right_title) - (left_title < right_title)
+        if comparison:
+            return comparison
+        return (left["id"] > right["id"]) - (left["id"] < right["id"])
+
+    ordered = sorted(candidates, key=cmp_to_key(compare))
+    total = len(ordered)
+    page = max(1, min(page, max(1, -(-total // page_size))))
+    window = ordered[(page - 1) * page_size : page * page_size]
+    ids = [candidate["id"] for candidate in window]
+    marks = ", ".join(f":i{index}" for index in range(len(ids)))
+    found = (
+        conn.execute(
+            text(f"{_select_sql(spec, 0)} WHERE {quote(spec.pk)} IN ({marks})"),
+            {f"i{index}": item_id for index, item_id in enumerate(ids)},
+        )
+        .mappings()
+        .all()
+    )
+    conn.rollback()
+
+    cards = {row["id"]: _card(row) for row in found}
+    items = []
+    for candidate in window:
+        if candidate["id"] not in cards:
+            continue
+        card = cards[candidate["id"]]
+        card["volume_number"] = candidate["volume"]
+        items.append(card)
+    return Series(
+        spec=spec,
+        id=series_id,
+        title=series_id,
+        items=Page(items, total, page, page_size),
+    )
 
 
 def get_series(
@@ -1123,5 +1211,7 @@ def get_series(
             conn, catalog, spec, series_id, page, page_size, direction, natural
         )
     elif spec.key == "book":
-        return _book_get_series(conn, catalog, spec, series_id, page, page_size, direction)
+        return _book_get_series(
+            conn, catalog, spec, series_id, page, page_size, direction, natural
+        )
     return None
