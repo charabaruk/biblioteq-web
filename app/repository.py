@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from natsort import natsort_keygen, ns
 from sqlalchemy import Connection, text
 
+from app.facets import Facet
 from app.item_titles import PUBLICATION_DATE_FORMATS, TitleValues, normalize_issue
 from app.item_types import (
     ITEM_TYPES,
@@ -541,6 +542,19 @@ def recent(conn: Connection, spec: ItemType, limit: int, location: str | None = 
 
 def _registered_specs(catalog: Catalog) -> list[ItemType]:
     return [s for s in catalog.types.values() if s.location and s.location_type]
+
+
+def facet_values(conn: Connection, specs: list[ItemType], facet: Facet) -> list[str]:
+    """Read the available facet fields from registry-approved item types."""
+    values = []
+    for spec in specs:
+        column = facet.column(spec)
+        if column is None:
+            continue
+        sql = f"SELECT {_text(column)} FROM {quote(spec.table)}"
+        values.extend(value for value in conn.execute(text(sql)).scalars() if value is not None)
+    conn.rollback()
+    return values
 
 
 def location_options(conn: Connection, catalog: Catalog) -> list[str]:
