@@ -74,6 +74,7 @@ h2 .more { font-size: 0.85rem; font-weight: normal; margin-left: 0.5rem; }
 .filter a { margin-left: 0.5rem; text-decoration: underline; }
 .filter-values { list-style: none; margin: 0.25rem 0 0; padding-left: 1rem; }
 .filter-values li { margin: 0.25rem 0; }
+.term-list a { display: inline-block; padding-block: 0.1rem; }
 .filter-value-marker { margin-right: 0.25rem; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
