@@ -1130,9 +1130,7 @@ def get_series_by_title(
 ) -> Series | list[str] | None:
     """Resolve a book series or a periodical title."""
     if spec.key == "book":
-        return _book_get_series(
-            conn, catalog, spec, title, page, page_size, direction, natural
-        )
+        return _book_get_series(conn, catalog, spec, title, page, page_size, direction, natural)
     if spec.key not in {"journal", "magazine"} or not spec.identifier or not spec.issue:
         conn.rollback()
         return None
@@ -1265,7 +1263,5 @@ def get_series(
             conn, catalog, spec, series_id, page, page_size, direction, natural
         )
     elif spec.key == "book":
-        return _book_get_series(
-            conn, catalog, spec, series_id, page, page_size, direction, natural
-        )
+        return _book_get_series(conn, catalog, spec, series_id, page, page_size, direction, natural)
     return None

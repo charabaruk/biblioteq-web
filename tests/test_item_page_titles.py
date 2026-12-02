@@ -64,9 +64,7 @@ def test_book_multi_series_subtitle_links_each_title_and_shows_first_volume_only
         engine.dispose()
 
     assert '<a href="/series/book/by-title/First%20Series">First Series</a> volume 3' in html
-    assert (
-        '<a href="/series/book/by-title/Second%20%2F%20Series">Second / Series</a>' in html
-    )
+    assert '<a href="/series/book/by-title/Second%20%2F%20Series">Second / Series</a>' in html
     assert "Second / Series</a> volume" not in html
     assert "A book may belong to more than one series." in html
 

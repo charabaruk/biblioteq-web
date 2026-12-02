@@ -347,9 +347,7 @@ def test_book_series_breaks_volume_and_title_ties_by_primary_key(conn_and_catalo
 
 
 @pytest.mark.parametrize("natural", [None, "integer"])
-def test_book_series_browse_groups_normalised_titles_before_pagination(
-    conn_and_catalog, natural
-):
+def test_book_series_browse_groups_normalised_titles_before_pagination(conn_and_catalog, natural):
     conn, catalog = conn_and_catalog
     conn.execute(text("DELETE FROM book"))
     conn.execute(
@@ -433,9 +431,7 @@ def test_book_series_browse_groups_normalised_titles_before_pagination(
     assert first.items[0]["identifier"] is None
     assert not second.items[1]["has_cover"]
     assert second.items[1]["series_url"].endswith("/by-title/Shared%20Series")
-    assert repository.browse_book_series(
-        conn, catalog.types["book"], 99, 2, natural
-    ).page == 2
+    assert repository.browse_book_series(conn, catalog.types["book"], 99, 2, natural).page == 2
 
 
 def test_book_series_browse_requires_series_columns(conn_and_catalog):

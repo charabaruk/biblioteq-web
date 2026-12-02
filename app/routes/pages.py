@@ -493,9 +493,7 @@ def series_by_key(
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     spec = require_type(type_key, catalog)
-    if spec.key not in {"journal", "magazine"} and not (
-        spec.key == "book" and kind == "title"
-    ):
+    if spec.key not in {"journal", "magazine"} and not (spec.key == "book" and kind == "title"):
         raise HTTPException(status_code=404, detail="Item not found")
     settings = get_settings()
     if kind == "title":

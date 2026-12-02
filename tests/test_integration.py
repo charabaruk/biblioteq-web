@@ -523,9 +523,7 @@ def test_book_series_browse_lists_only_series_cards(client, book_series_rows):
     assert 'href="/browse/book/by-series"' in client.get("/browse/book").text
 
 
-def test_book_series_browse_paginates_and_ignores_filters(
-    client, book_series_rows, monkeypatch
-):
+def test_book_series_browse_paginates_and_ignores_filters(client, book_series_rows, monkeypatch):
     from app import config
 
     monkeypatch.setenv("BIBLIOTEQ_PAGE_SIZE", "2")
@@ -556,9 +554,7 @@ def test_book_series_browse_respects_root_path(client):
 
 def test_book_item_links_each_normalized_series(client, book_series_rows):
     item = client.get("/item/book/9102").text
-    assert (
-        '<a href="/series/book/by-title/Other%20Series">Other Series</a> volume 2' in item
-    )
+    assert '<a href="/series/book/by-title/Other%20Series">Other Series</a> volume 2' in item
     assert '<a href="/series/book/by-title/Shared%20Series">Shared Series</a>' in item
     assert "Shared Series</a> volume" not in item
 
