@@ -33,7 +33,8 @@ Babel is included in the development requirements. Install or refresh the projec
 
 After changing translatable strings, regenerate the template. Also regenerate it while preparing
 every release, even if no translatable strings changed, so the catalog metadata records the
-release version. In either case, the `--version` value must match `pyproject.toml`:
+release version. In either case, the `--version` value must match both `pyproject.toml` and
+`app/__init__.py`; the test suite enforces equality between those two files:
 
 ```sh
 .venv/bin/pybabel extract -F babel.cfg \

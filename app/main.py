@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from app import APPLICATION_NAME, __version__
 from app.cache import create_cache
 from app.config import get_settings
 from app.locale import LanguageMiddleware
@@ -32,7 +33,8 @@ def create_app() -> FastAPI:
             cache.close()
 
     app = FastAPI(
-        title="biblioteq-web",
+        title=APPLICATION_NAME,
+        version=__version__,
         root_path=settings.root_path,
         docs_url=None,
         redoc_url=None,

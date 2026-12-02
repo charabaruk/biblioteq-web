@@ -16,6 +16,7 @@ flowchart LR
 
 | Module | Responsibility |
 | --- | --- |
+| `app/__init__.py` | Embedded application name and release version |
 | `app/config.py` | Settings from `BIBLIOTEQ_*` environment variables; validates the schema name |
 | `app/db.py` | SQLAlchemy engine; read-only, timeout and `search_path` set per connection |
 | `app/item_types.py` | Registry of item types and their columns; the only source of SQL identifiers |

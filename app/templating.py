@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app import GENERATOR
 from app.config import get_settings
 from app.facets import FACETS
 from app.item_types import localize_labels
@@ -18,6 +19,7 @@ def _context(request: Request) -> dict:
     translations = getattr(request.state, "translations", gettext.NullTranslations())
     translate = translations.gettext
     return {
+        "generator": GENERATOR,
         "site_title": get_settings().site_title,
         "base": request.scope.get("root_path", ""),
         "lang": getattr(request.state, "lang", get_settings().default_lang),

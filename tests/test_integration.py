@@ -6,6 +6,8 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 
+from app import GENERATOR, __version__
+
 
 @pytest.fixture
 def book_series_rows(db_url):
@@ -69,6 +71,7 @@ def test_home_lists_recent(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Dune" in r.text
+    assert f'<meta name="generator" content="{GENERATOR}">' in r.text
 
 
 def test_periodical_cards_show_issue(client):
@@ -792,8 +795,8 @@ def test_cover_missing_404(client):
 
 
 def test_health(client):
-    assert client.get("/healthz").json() == {"status": "ok"}
-    assert client.get("/readyz").json() == {"status": "ready"}
+    assert client.get("/healthz").json() == {"status": "ok", "version": __version__}
+    assert client.get("/readyz").json() == {"status": "ready", "version": __version__}
 
 
 def test_connection_is_read_only(configured):

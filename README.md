@@ -86,6 +86,10 @@ All settings are environment variables; see [.env.example](.env.example).
 | `/cover/{type}/{id}?side=front\|back` | Cover image from the database |
 | `/healthz`, `/readyz` | Liveness and database readiness |
 
+Rendered pages identify the application and release through a generator meta tag. The liveness and
+readiness JSON responses expose the same embedded version so operators can confirm the running
+release.
+
 Search and type browsing accept repeated `category`, `genre`, `author`, `artist`,
 `director`, `actor`, `publisher`, `developer`, `client`, `studio` and
 `recording_label` parameters, for example

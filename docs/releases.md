@@ -10,9 +10,11 @@ This project uses [Semantic Versioning](https://semver.org/) and records user-vi
 - Increment the major version for incompatible changes.
 - While the version is `0.y.z`, minor releases may include breaking changes.
 
-The version in `pyproject.toml` represents the next planned release on `main`, not the latest
-release. Give ongoing development a `X.Y.Z.dev0` version so it remains greater than the current
-release. Select `X.Y.Z` according to SemVer and the work planned after the release.
+The versions in `pyproject.toml` and `app/__init__.py` represent the next planned release on
+`main`, not the latest release. Keep the values exactly equal; a test enforces this so runtime
+metadata cannot drift from project metadata. Give ongoing development a `X.Y.Z.dev0` version so it
+remains greater than the current release. Select `X.Y.Z` according to SemVer and the work planned
+after the release.
 
 ## Preparing a release
 
@@ -23,14 +25,14 @@ release. Select `X.Y.Z` according to SemVer and the work planned after the relea
    changes, and link relevant commits, issues, or pull requests.
 3. Order releases newest first. Use the version without a `v` prefix and the release date in
    `YYYY-MM-DD` format in the heading.
-4. Change `pyproject.toml` from `X.Y.Z.dev0` to the final `X.Y.Z` version. Regenerate the messages
-   catalog with `X.Y.Z` using the [localization workflow](localization.md), even when no
-   localizable messages changed. Then run `ruff check .` and `pytest`. Commit the release
-   documentation, version, and catalog together, create the matching `vX.Y.Z` tag, and publish the
-   release notes.
-5. Immediately increment `pyproject.toml` to the next planned `X.Y.Z.dev0` version and commit the
-   bump separately. The post-release bump must use a Conventional Commits message and is not part
-   of the release tag.
+4. Change both `pyproject.toml` and `app/__init__.py` from `X.Y.Z.dev0` to the final `X.Y.Z`
+   version. Regenerate the messages catalog with `X.Y.Z` using the [localization
+   workflow](localization.md), even when no localizable messages changed. Then run `ruff check .`
+   and `pytest`. Commit the release documentation, versions, and catalog together, create the
+   matching `vX.Y.Z` tag, and publish the release notes.
+5. Immediately increment both `pyproject.toml` and `app/__init__.py` to the next planned
+   `X.Y.Z.dev0` version and commit the bump separately. The post-release bump must use a
+   Conventional Commits message and is not part of the release tag.
 
 ## Updating a released version
 
@@ -41,9 +43,10 @@ translations or a high-impact bug or security fix.
 
 1. Make and validate the changes on the support branch.
 2. Add the patch release to `CHANGELOG.md`, following the category and release ordering above.
-3. Change the support branch from `X.Y.Z.dev0` to the final `X.Y.Z` version. Regenerate the
-   messages catalog with `X.Y.Z`, run `ruff check .` and `pytest`, then tag and publish `vX.Y.Z`.
-4. Immediately increment the support branch's version for its next `X.Y.Z.dev0` patch release and
-   commit the bump separately.
+3. Change the support branch from `X.Y.Z.dev0` to the final `X.Y.Z` version in both
+   `pyproject.toml` and `app/__init__.py`. Regenerate the messages catalog with `X.Y.Z`, run
+   `ruff check .` and `pytest`, then tag and publish `vX.Y.Z`.
+4. Immediately increment both version values on the support branch for its next `X.Y.Z.dev0`
+   patch release and commit the bump separately.
 5. Merge the support branch back into `main`. During the merge, keep `main`'s greater version and
    reconcile the changelog so that releases and sections remain correctly ordered.
