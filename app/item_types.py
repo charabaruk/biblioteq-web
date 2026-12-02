@@ -116,6 +116,7 @@ class ItemType:
     back_cover: str | None = None
     location: str | None = None  # column holding the item's location
     location_type: str | None = None  # value of locations.type for this table
+    facet_columns: tuple[tuple[str, str], ...] = ()  # facet key, own-table column
     pk: str = "myoid"
 
     def copy_location(self) -> TableSection | None:
@@ -138,6 +139,7 @@ ITEM_TYPES: tuple[ItemType, ...] = (
         label_plural=pgettext("item-type", "Books"),
         table="book",
         title="title",
+        facet_columns=(("category", "category"),),
         creator="author",
         identifier="isbn13",
         identifier_label=_("ISBN-13"),
@@ -235,6 +237,7 @@ ITEM_TYPES: tuple[ItemType, ...] = (
         label_plural=pgettext("item-type", "DVDs"),
         table="dvd",
         title="title",
+        facet_columns=(("category", "category"),),
         creator="dvddirector",
         identifier="id",
         identifier_label=_("UPC"),
@@ -312,6 +315,7 @@ ITEM_TYPES: tuple[ItemType, ...] = (
         label_plural=pgettext("item-type", "Music CDs"),
         table="cd",
         title="title",
+        facet_columns=(("category", "category"),),
         creator="artist",
         identifier="id",
         identifier_label=_("Catalogue Number"),
@@ -400,6 +404,7 @@ ITEM_TYPES: tuple[ItemType, ...] = (
         label_plural=pgettext("item-type", "Journals"),
         table="journal",
         title="title",
+        facet_columns=(("category", "category"),),
         creator="publisher",
         identifier="id",
         identifier_label=_("ISSN"),
@@ -477,6 +482,7 @@ ITEM_TYPES: tuple[ItemType, ...] = (
         label_plural=pgettext("item-type", "Magazines"),
         table="magazine",
         title="title",
+        facet_columns=(("category", "category"),),
         creator="publisher",
         identifier="id",
         identifier_label=_("ISSN"),
@@ -554,6 +560,7 @@ ITEM_TYPES: tuple[ItemType, ...] = (
         label_plural=pgettext("item-type", "Video Games"),
         table="videogame",
         title="title",
+        facet_columns=(("genre", "genre"),),
         creator="publisher",
         identifier="id",
         identifier_label=_("UPC"),
@@ -800,4 +807,7 @@ def resolve(
         front_cover=keep(spec.front_cover),
         back_cover=keep(spec.back_cover),
         location=keep(spec.location),
+        facet_columns=tuple(
+            (key, column) for key, column in spec.facet_columns if column in columns
+        ),
     )

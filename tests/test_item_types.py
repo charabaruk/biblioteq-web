@@ -58,6 +58,14 @@ def test_resolve_drops_a_missing_location_column():
     assert resolve(book, {"myoid", "title"}).location is None
 
 
+def test_facet_columns_are_resolved_against_available_columns():
+    book = next(spec for spec in ITEM_TYPES if spec.key == "book")
+    assert resolve(book, {"myoid", "title", "category"}).facet_columns == (
+        ("category", "category"),
+    )
+    assert resolve(book, {"myoid", "title"}).facet_columns == ()
+
+
 def test_localize_labels_translates_nested_values_without_mutating_registry():
     class FrenchTranslations(NullTranslations):
         def gettext(self, message):
@@ -97,6 +105,7 @@ def test_registry_never_references_marc_tags():
     for spec in ITEM_TYPES:
         cols = {spec.title, spec.creator, spec.identifier, spec.quantity, spec.front_cover}
         cols |= set(spec.search_columns) | {c for c, _ in spec.detail_fields}
+        cols |= {column for _, column in spec.facet_columns}
         cols |= {c for c, _ in spec.text_fields} | _section_columns(spec)
         assert "marc_tags" not in cols
 
@@ -124,7 +133,14 @@ def test_book_tab_columns_are_valid_and_unique():
 def test_registry_identifiers_are_valid():
     for spec in ITEM_TYPES:
         quote(spec.table)
-        for c in (spec.title, spec.creator, spec.identifier, spec.quantity, *spec.search_columns):
+        for c in (
+            spec.title,
+            spec.creator,
+            spec.identifier,
+            spec.quantity,
+            *spec.search_columns,
+            *(column for _, column in spec.facet_columns),
+        ):
             if c:
                 quote(c)
 
