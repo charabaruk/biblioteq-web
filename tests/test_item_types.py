@@ -130,6 +130,12 @@ def test_book_tab_columns_are_valid_and_unique():
         quote(c)
 
 
+def test_book_search_includes_call_dewey_and_lccn_numbers():
+    book = next(t for t in ITEM_TYPES if t.key == "book")
+
+    assert {"callnumber", "deweynumber", "lccontrolnumber"} <= set(book.search_columns)
+
+
 def test_registry_identifiers_are_valid():
     for spec in ITEM_TYPES:
         quote(spec.table)
