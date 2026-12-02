@@ -52,17 +52,21 @@ def facet_catalog(tmp_path):
         db.executescript(
             """
             CREATE TABLE book (
-                myoid INTEGER PRIMARY KEY, title TEXT, category TEXT, author TEXT
+                myoid INTEGER PRIMARY KEY, title TEXT, category TEXT, author TEXT, publisher TEXT
             );
             CREATE TABLE dvd (
                 myoid INTEGER PRIMARY KEY, title TEXT, category TEXT,
-                dvddirector TEXT, dvdactor TEXT
+                dvddirector TEXT, dvdactor TEXT, studio TEXT
             );
-            CREATE TABLE cd (myoid INTEGER PRIMARY KEY, title TEXT, artist TEXT);
+            CREATE TABLE cd (
+                myoid INTEGER PRIMARY KEY, title TEXT, artist TEXT, recording_label TEXT
+            );
             CREATE TABLE grey_literature (
-                myoid INTEGER PRIMARY KEY, document_title TEXT, author TEXT
+                myoid INTEGER PRIMARY KEY, document_title TEXT, author TEXT, client TEXT
             );
-            CREATE TABLE videogame (myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT);
+            CREATE TABLE videogame (
+                myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT, publisher TEXT, developer TEXT
+            );
             CREATE TABLE journal (
                 myoid INTEGER PRIMARY KEY, title TEXT, category TEXT, location TEXT,
                 display_number INTEGER, issuevolume INTEGER, issueno INTEGER, pdate TEXT
@@ -72,15 +76,20 @@ Straße
 N/A
 UNKNOWN', 'Ann Smith
 Bob Jones
-N/A');
+N/A', 'Acme Press
+acme press');
             INSERT INTO dvd VALUES (1, 'B', 'History
 STRASSE', 'Jane Roe', 'Al Pacino
 al pacino
+N/A', 'Big Studio
 N/A');
             INSERT INTO cd VALUES (1, 'D', 'The Band
-Guest Singer');
-            INSERT INTO grey_literature VALUES (1, 'E', 'ann smith');
-            INSERT INTO videogame VALUES (1, 'C', 'History');
+Guest Singer', 'Indie Label
+indie label');
+            INSERT INTO grey_literature VALUES (1, 'E', 'ann smith', 'Client A
+client a');
+            INSERT INTO videogame VALUES (1, 'C', 'History', 'Big Pub', 'Dev Studio
+Side Dev');
             """
         )
     engine = create_engine(f"sqlite:///{path}")
@@ -1019,3 +1028,83 @@ def test_creator_filters_combine_with_other_facets_in_search(facet_client):
     assert ("actor", "Al Pacino") in page.inputs
     empty = facet_client.get("/library/search", params=[("author", "Jane Roe")])
     assert 'data-type="' not in empty.text
+
+
+ORGANIZATION_FACETS = {
+    "publisher": ("book", "videogame"),
+    "developer": ("videogame",),
+    "client": ("greyliterature",),
+    "studio": ("dvd",),
+    "recording_label": ("cd",),
+}
+
+
+def test_organization_facet_columns_are_per_type():
+    for facet, types in ORGANIZATION_FACETS.items():
+        eligible = {spec.key for spec in ITEM_TYPES if FACETS[facet].column(spec)}
+        expected = set(types) | ({"journal", "magazine"} if facet == "publisher" else set())
+        assert eligible == expected
+    assert FACETS["studio"].column(next(s for s in ITEM_TYPES if s.key == "dvd")) == "studio"
+
+
+def test_organization_terms_merge_case_variants_and_skip_placeholders(facet_catalog, facet_cache):
+    conn, catalog = facet_catalog
+    terms = facet_service.terms
+    assert terms(conn, catalog, facet_cache, "publisher") == ["Acme Press", "Big Pub"]
+    assert terms(conn, catalog, facet_cache, "publisher", "book") == ["Acme Press"]
+    assert terms(conn, catalog, facet_cache, "developer") == ["Dev Studio", "Side Dev"]
+    assert terms(conn, catalog, facet_cache, "client") == ["Client A"]
+    assert terms(conn, catalog, facet_cache, "studio") == ["Big Studio"]
+    assert terms(conn, catalog, facet_cache, "recording_label") == ["Indie Label"]
+    with pytest.raises(ValueError):
+        terms(conn, catalog, facet_cache, "developer", "book")
+
+
+@pytest.mark.parametrize(
+    ("facet", "values", "types"),
+    [
+        ("publisher", ["ACME PRESS"], {"book"}),
+        ("publisher", ["big pub"], {"videogame"}),
+        ("developer", ["side dev", "Dev Studio"], {"videogame"}),
+        ("client", ["client a"], {"greyliterature"}),
+        ("studio", ["big studio"], {"dvd"}),
+        ("recording_label", ["INDIE LABEL"], {"cd"}),
+    ],
+)
+def test_organization_filters_match_whole_values(facet_catalog, facet, values, types):
+    conn, catalog = facet_catalog
+    result = repository.search(conn, catalog, "", [], 1, 10, facet_filters={facet: values})
+    assert {item["type"] for item in result.items} == types
+
+
+@pytest.mark.parametrize(("facet", "types"), ORGANIZATION_FACETS.items())
+def test_organization_term_indexes_and_browse_filters(facet_client, facet, types):
+    assert facet_client.get(f"/library/terms/{facet}").status_code == 200
+    for type_key in types:
+        assert facet_client.get(f"/library/terms/{facet}/{type_key}").status_code == 200
+        assert (
+            facet_client.get(f"/library/browse/{type_key}", params={facet: "x"}).status_code == 200
+        )
+    assert facet_client.get(f"/library/terms/{facet}/photograph").status_code == 404
+    assert facet_client.get("/library/browse/book", params={"developer": "x"}).status_code == 400
+
+
+def test_organization_item_links_and_headings(facet_client):
+    assert "<h1>Recording Labels</h1>" in facet_client.get("/library/terms/recording_label").text
+    for path, facet, name in (
+        ("/library/item/videogame/1", "developer", "Dev Studio"),
+        ("/library/item/videogame/1", "publisher", "Big Pub"),
+        ("/library/item/book/1", "publisher", "Acme Press"),
+        ("/library/item/greyliterature/1", "client", "Client A"),
+    ):
+        page = _PageLinks()
+        page.feed(facet_client.get(path).text)
+        links = {
+            text: parse_qs(urlsplit(link).query)
+            for text, link in zip(page.link_texts, page.links, strict=True)
+            if facet in urlsplit(link).query
+        }
+        assert links[name] == {facet: [name]}
+    response = facet_client.get("/library/search", params=[("studio", "x"), ("studio", "y")])
+    assert "[clear all]" in response.text
+    assert "Clear all studio filters" in response.text

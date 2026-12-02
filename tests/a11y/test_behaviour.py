@@ -62,6 +62,17 @@ def test_periodical_browse_modes_without_javascript(live_url, nojs_page):
         ("cd", "artist", "Artists", "Guest Singer", "Greatest Hits"),
         ("dvd", "director", "Directors", "John Doe", "Space Film"),
         ("dvd", "actor", "Actors", "Ann Smith", "Space Film"),
+        (
+            "book",
+            "publisher",
+            "Publishers",
+            "Harmony Books",
+            "The Hitchhiker's Guide to the Galaxy",
+        ),
+        ("videogame", "developer", "Developers", "Side Dev", "Adventure Quest"),
+        ("dvd", "studio", "Studios", "Big Studio", "Space Film"),
+        ("cd", "recording_label", "Recording Labels", "Major Label", "Greatest Hits"),
+        ("greyliterature", "client", "Clients", "Client B", "Site Report"),
     ],
 )
 def test_facet_index_filter_and_browse_work_without_javascript(
@@ -240,6 +251,8 @@ def test_deep_link_selects_tab(live_url, page):
         "/terms/author",
         "/terms/actor/dvd?q=pacino",
         "/item/dvd/1",
+        "/terms/publisher",
+        "/item/videogame/1",
     ],
 )
 def test_keyboard_focus_is_always_visible(live_url, page, path):
@@ -278,6 +291,8 @@ def test_page_reflows_at_320px(live_url, browser):
             "/terms/author",
             "/terms/actor/dvd?q=pacino",
             "/item/dvd/1",
+            "/terms/publisher",
+            "/item/videogame/1",
         ):
             page.goto(live_url + path)
             overflow = page.evaluate(

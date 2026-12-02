@@ -283,6 +283,11 @@ def search(
     artist: Annotated[list[FacetValue] | None, Query()] = None,
     director: Annotated[list[FacetValue] | None, Query()] = None,
     actor: Annotated[list[FacetValue] | None, Query()] = None,
+    publisher: Annotated[list[FacetValue] | None, Query()] = None,
+    developer: Annotated[list[FacetValue] | None, Query()] = None,
+    client: Annotated[list[FacetValue] | None, Query()] = None,
+    studio: Annotated[list[FacetValue] | None, Query()] = None,
+    recording_label: Annotated[list[FacetValue] | None, Query()] = None,
     page: PageNo = 1,
     conn: Connection = Depends(get_conn),
     catalog: Catalog = Depends(get_localized_catalog),
@@ -296,6 +301,11 @@ def search(
         artist=artist,
         director=director,
         actor=actor,
+        publisher=publisher,
+        developer=developer,
+        client=client,
+        studio=studio,
+        recording_label=recording_label,
     )
     params = (
         ([("q", q)] if q is not None else [])
@@ -349,6 +359,11 @@ def browse(
     artist: Annotated[list[FacetValue] | None, Query()] = None,
     director: Annotated[list[FacetValue] | None, Query()] = None,
     actor: Annotated[list[FacetValue] | None, Query()] = None,
+    publisher: Annotated[list[FacetValue] | None, Query()] = None,
+    developer: Annotated[list[FacetValue] | None, Query()] = None,
+    client: Annotated[list[FacetValue] | None, Query()] = None,
+    studio: Annotated[list[FacetValue] | None, Query()] = None,
+    recording_label: Annotated[list[FacetValue] | None, Query()] = None,
     sort: Annotated[SortDirection, Query()] = "asc",
     page: PageNo = 1,
     conn: Connection = Depends(get_conn),
@@ -363,6 +378,11 @@ def browse(
         artist=artist,
         director=director,
         actor=actor,
+        publisher=publisher,
+        developer=developer,
+        client=client,
+        studio=studio,
+        recording_label=recording_label,
     )
     if any(FACETS[key].column(spec) is None for key in filters):
         raise HTTPException(status_code=400, detail="Facet not supported for item type")

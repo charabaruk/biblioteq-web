@@ -72,6 +72,46 @@ FACETS = {
             _("Clear all actor filters"),
             _("Clear actor filter for %(value)s"),
         ),
+        Facet(
+            "publisher",
+            _("Publishers"),
+            _("Publisher:"),
+            _("Publisher: %(name)s"),
+            _("Clear all publisher filters"),
+            _("Clear publisher filter for %(value)s"),
+        ),
+        Facet(
+            "developer",
+            _("Developers"),
+            _("Developer:"),
+            _("Developer: %(name)s"),
+            _("Clear all developer filters"),
+            _("Clear developer filter for %(value)s"),
+        ),
+        Facet(
+            "client",
+            _("Clients"),
+            _("Client:"),
+            _("Client: %(name)s"),
+            _("Clear all client filters"),
+            _("Clear client filter for %(value)s"),
+        ),
+        Facet(
+            "studio",
+            _("Studios"),
+            _("Studio:"),
+            _("Studio: %(name)s"),
+            _("Clear all studio filters"),
+            _("Clear studio filter for %(value)s"),
+        ),
+        Facet(
+            "recording_label",
+            _("Recording Labels"),
+            _("Recording label:"),
+            _("Recording label: %(name)s"),
+            _("Clear all recording label filters"),
+            _("Clear recording label filter for %(value)s"),
+        ),
     )
 }
 _UNAVAILABLE_VALUE = "n/a"
