@@ -7,6 +7,8 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.config import get_settings
+from app.facets import FACETS
+from app.item_types import localize_labels
 from app.locale import available_languages
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,6 +26,7 @@ def _context(request: Request) -> dict:
         "gettext": translate,
         "ngettext": translations.ngettext,
         "pgettext": translations.pgettext,
+        "facets": {key: localize_labels(facet, translations) for key, facet in FACETS.items()},
     }
 
 

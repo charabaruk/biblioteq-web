@@ -41,24 +41,14 @@
 {% endmacro %}
 
 {% macro facet_filter(key, values, clear_all_url, clear_value_urls) %}
-{% if key == 'category' %}
-{% set facet_label = _('Category:') %}
-{% set clear_all_title = _('Clear all category filters') %}
-{% else %}
-{% set facet_label = _('Genre:') %}
-{% set clear_all_title = _('Clear all genre filters') %}
-{% endif %}
+{% set facet = facets[key] %}
 {% if values|length > 1 %}
 <div class="filter">
-  <span class="filter-heading">{{ facet_label }}</span>
-  <a class="filter-clear" href="{{ base }}{{ clear_all_url }}" title="{{ clear_all_title }}" aria-label="{{ clear_all_title }}">[{{ _('clear all') }}]</a>
+  <span class="filter-heading">{{ facet.label }}</span>
+  <a class="filter-clear" href="{{ base }}{{ clear_all_url }}" title="{{ facet.clear_all }}" aria-label="{{ facet.clear_all }}">[{{ _('clear all') }}]</a>
   <ul class="filter-values">
     {% for value in values %}
-      {% if key == 'category' %}
-        {% set clear_value_title %}{% trans value=value %}Clear category filter for {{ value }}{% endtrans %}{% endset %}
-      {% else %}
-        {% set clear_value_title %}{% trans value=value %}Clear genre filter for {{ value }}{% endtrans %}{% endset %}
-      {% endif %}
+    {% set clear_value_title = facet.clear_value % {'value': value} %}
     <li>
       <span class="filter-value-marker" aria-hidden="true">&gt;</span>
       {{ value }}
@@ -69,18 +59,10 @@
 </div>
 {% else %}
 {% set value = values[0] %}
-{% if key == 'category' %}
-{% set clear_value_title %}{% trans value=value %}Clear category filter for {{ value }}{% endtrans %}{% endset %}
-{% else %}
-{% set clear_value_title %}{% trans value=value %}Clear genre filter for {{ value }}{% endtrans %}{% endset %}
-{% endif %}
+{% set clear_value_title = facet.clear_value % {'value': value} %}
 <div class="filter">
   <span class="filter-heading">
-    {% if key == 'category' %}
-      {% trans name=value %}Category: {{ name }}{% endtrans %}
-    {% else %}
-      {% trans name=value %}Genre: {{ name }}{% endtrans %}
-    {% endif %}
+    {{ facet.selected % {'name': value} }}
   </span>
   <a class="filter-clear" href="{{ base }}{{ clear_value_urls[value] }}" title="{{ clear_value_title }}" aria-label="{{ clear_value_title }}">[{{ _('clear') }}]</a>
 </div>
