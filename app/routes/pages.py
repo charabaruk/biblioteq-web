@@ -456,12 +456,17 @@ def browse_series(
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     spec = require_type(type_key, catalog)
-    if spec.key not in {"journal", "magazine"} or not spec.identifier or not spec.issue:
-        raise HTTPException(status_code=404, detail="Item not found")
     settings = get_settings()
-    result = repository.browse_periodical_series(
-        conn, spec, page, settings.page_size, settings.title_sort
-    )
+    if spec.key in {"journal", "magazine"} and spec.identifier and spec.issue:
+        result = repository.browse_periodical_series(
+            conn, spec, page, settings.page_size, settings.title_sort
+        )
+    elif spec.key == "book" and spec.series:
+        result = repository.browse_book_series(
+            conn, spec, page, settings.page_size, settings.title_sort
+        )
+    else:
+        raise HTTPException(status_code=404, detail="Item not found")
     return templates.TemplateResponse(
         request,
         "browse.html",

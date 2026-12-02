@@ -3,9 +3,9 @@
 {% block title %}{{ spec.label_plural }} - {{ site_title }}{% endblock %}
 {% block content %}
 <h1>{{ spec.label_plural }}</h1>
-{% if spec.key in ['journal', 'magazine'] and spec.identifier and spec.issue %}
+{% if (spec.key in ['journal', 'magazine'] and spec.identifier and spec.issue) or (spec.key == 'book' and spec.series) %}
 <nav class="browse-views" aria-label="{{ _('Browse view') }}">
-  <a href="{{ base }}/browse/{{ spec.key }}" {% if not series_view %}aria-current="page"{% endif %}>{{ _('Issues') }}</a>
+  <a href="{{ base }}/browse/{{ spec.key }}" {% if not series_view %}aria-current="page"{% endif %}>{{ _('Issues') if spec.issue else spec.label_plural }}</a>
   <a href="{{ base }}/browse/{{ spec.key }}/by-series" {% if series_view %}aria-current="page"{% endif %}>{{ _('Series') }}</a>
 </nav>
 {% endif %}

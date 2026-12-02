@@ -1056,7 +1056,7 @@ def browse_book_series(
     for title, item_id in window:
         if item_id not in cards:
             continue
-        card = cards[item_id]
+        card = cards[item_id].copy()
         card["title"] = title
         card["creator"] = None
         card["identifier"] = None

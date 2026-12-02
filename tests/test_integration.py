@@ -304,7 +304,6 @@ def test_series_browse_ignores_location_and_keeps_navigation(
         assert f"{path}?page=2" in response.text
         assert f'href="/browse/{title_series_type}"' in response.text
         assert 'name="location"' not in response.text
-        assert client.get("/browse/book/by-series").status_code == 404
     finally:
         config.get_settings.cache_clear()
 
@@ -480,7 +479,6 @@ def test_book_series_is_exact_and_rejects_id_and_unscoped_routes(client, book_se
     assert client.get(_title_series_path("book", "Shared series")).status_code == 404
     assert client.get("/series/book", params={"kind": "id", "value": "Shared"}).status_code == 404
     assert client.get("/series/book/Shared%20Series").status_code == 404
-    assert client.get("/browse/book/by-series").status_code == 404
 
 
 def test_book_series_respects_root_path(client):
@@ -495,6 +493,65 @@ def test_book_series_respects_root_path(client):
         series = mounted.get("/library/series/book/by-title/Dune%20Chronicles")
         assert series.status_code == 200
         assert 'action="/library/series/book/by-title/Dune%20Chronicles"' in series.text
+
+
+def test_book_series_browse_lists_only_series_cards(client, book_series_rows):
+    from html import unescape
+
+    response = client.get("/browse/book/by-series")
+    html = unescape(response.text)
+
+    assert response.status_code == 200
+    assert "7 series" in response.text
+    for title in (
+        "Dune Chronicles",
+        "Hitchhiker Series",
+        "Other Series",
+        "Shared Series",
+        "Shared / Series & More",
+        "shared series",
+    ):
+        assert f'<div class="card-title">{title}</div>' in html
+    assert 'data-id="9102"' in response.text
+    assert "/series/book?kind=title&value=." in html
+    assert "Shared One" not in response.text
+    assert "Shared Ten" not in response.text
+    assert "Secondary Shared" not in response.text
+    assert 'name="location"' not in response.text
+    assert 'href="/browse/book"' in response.text
+    assert 'href="/browse/book/by-series"' in response.text
+    assert 'href="/browse/book/by-series"' in client.get("/browse/book").text
+
+
+def test_book_series_browse_paginates_and_ignores_filters(
+    client, book_series_rows, monkeypatch
+):
+    from app import config
+
+    monkeypatch.setenv("BIBLIOTEQ_PAGE_SIZE", "2")
+    config.get_settings.cache_clear()
+    try:
+        path = "/browse/book/by-series"
+        first = client.get(path, params={"location": "nonexistent", "category": "missing"})
+        assert first.status_code == 200
+        assert "Page 1 of 4" in first.text
+        assert f"{path}?page=2" in first.text
+        assert 'name="location"' not in first.text
+        assert 'name="category"' not in first.text
+    finally:
+        config.get_settings.cache_clear()
+
+
+def test_book_series_browse_respects_root_path(client):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app, root_path="/library") as mounted:
+        response = mounted.get("/library/browse/book/by-series")
+        assert response.status_code == 200
+        assert 'href="/library/browse/book"' in response.text
+        assert "/library/series/book/by-title/Dune%20Chronicles" in response.text
 
 
 def test_book_item_links_each_normalized_series(client, book_series_rows):
