@@ -270,6 +270,103 @@ class _PageLinks(HTMLParser):
             self._link_text = None
 
 
+def test_terms_index_global_and_type_scopes(facet_client):
+    response = facet_client.get("/library/terms/category")
+    assert response.status_code == 200
+    assert "<h1>Categories</h1>" in response.text
+
+    page = _PageLinks()
+    page.feed(response.text)
+    term_link = next(
+        link
+        for link in page.links
+        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+    )
+    assert parse_qs(urlsplit(term_link).query) == {"category": ["History"]}
+
+    response = facet_client.get("/library/terms/genre/videogame")
+    assert response.status_code == 200
+    assert "Video Games" in response.text
+    assert "History" in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    term_link = next(
+        link
+        for link in page.links
+        if urlsplit(link).path == "/library/browse/videogame" and urlsplit(link).query
+    )
+    assert parse_qs(urlsplit(term_link).query) == {"genre": ["History"]}
+
+    response = facet_client.get("/library/terms/category/book")
+    assert response.status_code == 200
+    assert "STRASSE" not in response.text
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/terms/unknown", "/terms/category/missing", "/terms/genre/book"],
+)
+def test_terms_index_rejects_unknown_or_unsupported_scopes(facet_client, path):
+    assert facet_client.get(path).status_code == 404
+
+
+def test_terms_index_filters_sorts_and_paginates(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    conn.execute(
+        text("UPDATE book SET category = :value WHERE myoid = 1"),
+        {"value": "Volume 10\nVolume 2\nVolume 1"},
+    )
+    conn.commit()
+
+    response = facet_client.get("/library/terms/category", params={"q": "vOl", "page": 2})
+    assert response.status_code == 200
+    assert "Volume 2" in response.text
+    assert "Volume 10" not in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    term_link = next(
+        link
+        for link in page.links
+        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+    )
+    assert parse_qs(urlsplit(term_link).query) == {"category": ["Volume 2"]}
+    assert any("q=vOl&page=1" in link for link in page.links)
+
+
+def test_terms_index_encodes_names_and_shows_empty_results(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    value = "A&B / 100% <tag>"
+    conn.execute(
+        text("UPDATE book SET category = :value WHERE myoid = 1"),
+        {"value": value},
+    )
+    conn.commit()
+
+    response = facet_client.get("/library/terms/category/book")
+    assert response.status_code == 200
+    assert "&lt;tag&gt;" in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    term_link = next(
+        link
+        for link in page.links
+        if urlsplit(link).path == "/library/browse/book" and urlsplit(link).query
+    )
+    assert parse_qs(urlsplit(term_link).query) == {"category": [value]}
+
+    response = facet_client.get("/library/terms/category/book", params={"q": "missing"})
+    assert response.status_code == 200
+    assert "No matching terms." in response.text
+
+
+def test_terms_index_reports_unavailable_cached_names(facet_client, monkeypatch):
+    def unavailable(*args):
+        raise CacheUnavailable("unavailable")
+
+    monkeypatch.setattr(facet_service, "terms", unavailable)
+    assert facet_client.get("/library/terms/category").status_code == 503
+
+
 @pytest.mark.parametrize(
     ("item_type", "facet", "update"),
     [

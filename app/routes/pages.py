@@ -18,7 +18,7 @@ from app.facets import FACETS, parse_values
 from app.item_titles import ItemTexts, build_item_texts
 from app.item_types import ItemType
 from app.locale import LANGUAGE_COOKIE, available_languages
-from app.repository import Catalog
+from app.repository import Catalog, Page, title_sort_key
 from app.templating import templates
 
 router = APIRouter()
@@ -183,6 +183,64 @@ def location(
             "location": name,
             "unknown": unknown,
             "sections": [s for s in sections if s[1]],
+        },
+    )
+
+
+@router.get("/terms/{facet_key}", response_class=HTMLResponse)
+@router.get("/terms/{facet_key}/{type_key}", response_class=HTMLResponse)
+def terms_index(
+    request: Request,
+    facet_key: str,
+    type_key: str | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    page: PageNo = 1,
+    conn: Connection = Depends(get_conn),
+    catalog: Catalog = Depends(get_localized_catalog),
+):
+    try:
+        names = facet_service.terms(
+            conn, catalog, request.app.state.cache, facet_key, type_key
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Term index not found") from exc
+    except CacheUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Facet terms are unavailable") from exc
+
+    filtered = [name for name in names if q is None or q.casefold() in name.casefold()]
+    settings = get_settings()
+    sort_key = (
+        title_sort_key(settings.title_sort) if settings.title_sort else str.casefold
+    )
+    filtered.sort(key=lambda name: (sort_key(name), name))
+
+    page_size = settings.page_size
+    pages = max(1, -(-len(filtered) // page_size))
+    current_page = min(page, pages)
+    start = (current_page - 1) * page_size
+    terms = [
+        {
+            "name": name,
+            "url": _query_url(
+                f"/browse/{type_key}" if type_key else "/search",
+                [(facet_key, name)],
+            ),
+        }
+        for name in filtered[start : start + page_size]
+    ]
+    result = Page(terms, len(filtered), current_page, page_size)
+    path = f"/terms/{facet_key}" + (f"/{type_key}" if type_key else "")
+    pager = _query_url(path, [("q", q)] if q is not None else [])
+    return templates.TemplateResponse(
+        request,
+        "terms.html",
+        {
+            "types": catalog.types.values(),
+            "facet_key": facet_key,
+            "spec": catalog.types.get(type_key) if type_key else None,
+            "q": q or "",
+            "result": result,
+            "pager": pager,
         },
     )
 

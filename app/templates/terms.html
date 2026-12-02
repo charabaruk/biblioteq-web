@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_components.html" import pagination with context %}
+{% block title %}{% if facet_key == 'category' %}{{ _('Categories') }}{% else %}{{ _('Genres') }}{% endif %}{% if spec %} - {{ spec.label_plural }}{% endif %} - {{ site_title }}{% endblock %}
+{% block content %}
+<h1>{% if facet_key == 'category' %}{{ _('Categories') }}{% else %}{{ _('Genres') }}{% endif %}{% if spec %} - {{ spec.label_plural }}{% endif %}</h1>
+<form action="{{ base }}/terms/{{ facet_key }}{% if spec %}/{{ spec.key }}{% endif %}" method="get" class="search-form">
+  <label for="terms-query">{{ _('Filter terms') }}</label>
+  <div class="search-query-row">
+    <input id="terms-query" type="search" name="q" value="{{ q }}">
+    <button type="submit">{{ pgettext('button', 'Search') }}</button>
+  </div>
+</form>
+{% if result.items %}
+<ul class="term-list">
+  {% for term in result.items %}<li><a href="{{ base }}{{ term.url }}">{{ term.name }}</a></li>{% endfor %}
+</ul>
+{{ pagination(result, pager) }}
+{% else %}
+<p>{{ _('No matching terms.') }}</p>
+{% endif %}
+{% endblock %}
