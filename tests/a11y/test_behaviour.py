@@ -1,5 +1,7 @@
 """Keyboard, focus and no-JS behaviour that axe cannot judge."""
 
+from urllib.parse import quote_plus
+
 import pytest
 
 FOCUSABLE_STOPS = 12
@@ -56,6 +58,10 @@ def test_periodical_browse_modes_without_javascript(live_url, nojs_page):
     [
         ("book", "category", "Categories", "History", "The Hitchhiker's Guide to the Galaxy"),
         ("videogame", "genre", "Genres", "Adventure", "Adventure Quest"),
+        ("book", "author", "Authors", "Terry Jones", "The Hitchhiker's Guide to the Galaxy"),
+        ("cd", "artist", "Artists", "Guest Singer", "Greatest Hits"),
+        ("dvd", "director", "Directors", "John Doe", "Space Film"),
+        ("dvd", "actor", "Actors", "Ann Smith", "Space Film"),
     ],
 )
 def test_facet_index_filter_and_browse_work_without_javascript(
@@ -70,12 +76,12 @@ def test_facet_index_filter_and_browse_work_without_javascript(
     filter_input = nojs_page.get_by_label("Filter terms")
     filter_input.fill(term.casefold())
     filter_input.press("Enter")
-    assert nojs_page.url.endswith(f"/terms/{facet_key}/{type_key}?q={term.casefold()}")
+    assert nojs_page.url.endswith(f"/terms/{facet_key}/{type_key}?q={quote_plus(term.casefold())}")
 
     term_link = nojs_page.get_by_role("link", name=term, exact=True)
-    assert term_link.get_attribute("href") == f"/browse/{type_key}?{facet_key}={term}"
+    assert term_link.get_attribute("href") == f"/browse/{type_key}?{facet_key}={quote_plus(term)}"
     term_link.click()
-    assert nojs_page.url.endswith(f"/browse/{type_key}?{facet_key}={term}")
+    assert nojs_page.url.endswith(f"/browse/{type_key}?{facet_key}={quote_plus(term)}")
     assert nojs_page.get_by_text(title).is_visible()
 
 
@@ -231,6 +237,9 @@ def test_deep_link_selects_tab(live_url, page):
         "/terms/category",
         "/terms/category/book?q=history",
         "/terms/genre/videogame?q=adventure",
+        "/terms/author",
+        "/terms/actor/dvd?q=pacino",
+        "/item/dvd/1",
     ],
 )
 def test_keyboard_focus_is_always_visible(live_url, page, path):
@@ -266,6 +275,9 @@ def test_page_reflows_at_320px(live_url, browser):
             "/terms/category",
             "/terms/category/book?q=history",
             "/terms/genre/videogame?q=adventure",
+            "/terms/author",
+            "/terms/actor/dvd?q=pacino",
+            "/item/dvd/1",
         ):
             page.goto(live_url + path)
             overflow = page.evaluate(

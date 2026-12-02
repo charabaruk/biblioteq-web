@@ -30,8 +30,21 @@ def live_url(tmp_path_factory, tabbed_types) -> str:
     with sqlite3.connect(path) as conn:
         conn.executescript((Path(__file__).parent.parent / "schema_sqlite.sql").read_text())
         conn.execute(
-            "UPDATE book SET category = ? WHERE myoid = ?",
-            ("History\nScience Fiction", 1),
+            "UPDATE book SET category = ?, author = ? WHERE myoid = ?",
+            ("History\nScience Fiction", "Douglas Adams\nTerry Jones", 1),
+        )
+        conn.execute(
+            "CREATE TABLE dvd (myoid INTEGER PRIMARY KEY, title TEXT, dvddirector TEXT,"
+            " dvdactor TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO dvd (myoid, title, dvddirector, dvdactor) VALUES (?, ?, ?, ?)",
+            (1, "Space Film", "Jane Roe\nJohn Doe", "Al Pacino\nAnn Smith"),
+        )
+        conn.execute("CREATE TABLE cd (myoid INTEGER PRIMARY KEY, title TEXT, artist TEXT)")
+        conn.execute(
+            "INSERT INTO cd (myoid, title, artist) VALUES (?, ?, ?)",
+            (1, "Greatest Hits", "The Band\nGuest Singer"),
         )
         conn.execute("CREATE TABLE videogame (myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT)")
         conn.execute(
@@ -53,7 +66,7 @@ def live_url(tmp_path_factory, tabbed_types) -> str:
     patch = pytest.MonkeyPatch()
     patch.setenv("BIBLIOTEQ_DB_URL", f"sqlite:///{path}")
     other_types = tuple(
-        spec for spec in ITEM_TYPES if spec.key in {"journal", "magazine", "videogame"}
+        spec for spec in ITEM_TYPES if spec.key in {"journal", "magazine", "videogame", "dvd", "cd"}
     )
     patch.setattr(repository, "ITEM_TYPES", (*tabbed_types, *other_types))
     for cached in (config.get_settings, db.get_engine):
