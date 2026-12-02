@@ -57,6 +57,7 @@ All settings are environment variables; see [.env.example](.env.example).
 | `BIBLIOTEQ_PAGE_SIZE` | `24` | Results per page (max 100) |
 | `BIBLIOTEQ_NATURAL_SORT` | `true` | Sort titles naturally (`Volume 2` before `Volume 10`); `false` uses plain SQL ordering |
 | `BIBLIOTEQ_NATURAL_SORT_NUMBERS` | `integer` | `integer` or `decimal`: how digit runs in titles are compared |
+| `BIBLIOTEQ_FACET_LINK_TARGET` | `browse` | Item-page category and genre links target the item's browse page (`browse`) or global search (`search`) |
 | `BIBLIOTEQ_DB_POOL_SIZE` / `BIBLIOTEQ_DB_MAX_OVERFLOW` | `5` / `5` | Connection pool per worker |
 | `BIBLIOTEQ_DB_STATEMENT_TIMEOUT_MS` | `5000` | PostgreSQL statement timeout; SQLite busy timeout |
 | `BIBLIOTEQ_CACHE_REDIS_URL` | empty | Optional Redis/Valkey URL for cache sharing across workers; empty uses worker-local memory |
@@ -75,6 +76,8 @@ All settings are environment variables; see [.env.example](.env.example).
 | `/` | Search form and recently added items |
 | `/search?q=&type=&location=&category=&genre=&page=` | Search across item types, optionally filtered by location and facets |
 | `/browse/{type}?location=&category=&genre=&page=` | Browse one item type, optionally filtered by location and facets |
+| `/terms/{facet}?q=&page=` | Browse and search category or genre names across eligible item types |
+| `/terms/{facet}/{type}?q=&page=` | Browse and search category or genre names for one eligible type |
 | `/browse/{type}/by-series?page=` | Browse journal or magazine series by their newest issues |
 | `/location/{name}` | Recently added items at a location; `UNKNOWN` lists items with none |
 | `/item/{type}/{id}` | Item details and availability |
@@ -86,9 +89,11 @@ example `/search?category=History&category=Science`. Every supplied value must
 match a whole, newline-delimited field value, ignoring case and surrounding
 whitespace. Facet-only searches do not require `q`. Search excludes types without
 the requested facet; browsing rejects filters unsupported by that type. Category
-and genre remain distinct. Item details link each category or genre to the
-corresponding filtered browse page for that item type. Values longer than the
-500-character filter limit are displayed without a link.
+and genre remain distinct. The terms indexes link each name to filtered global
+search or type browse results according to index scope. Item details link each
+category or genre to the corresponding filtered browse page by default; set
+`BIBLIOTEQ_FACET_LINK_TARGET=search` to target global search instead. Values
+longer than the 500-character filter limit are displayed without a link.
 
 ## Production
 

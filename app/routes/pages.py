@@ -106,6 +106,11 @@ def _item_facet_links(
             raise HTTPException(status_code=503, detail="Facet terms are unavailable") from exc
         canonical[facet_key] = {term.casefold(): term for term in terms}
 
+    link_path = (
+        "/search"
+        if get_settings().facet_link_target == "search"
+        else f"/browse/{spec.key}"
+    )
     links = {}
     for facet_key, value in fields:
         links[(facet_key, value)] = []
@@ -113,7 +118,7 @@ def _item_facet_links(
             # A fresh item value may not yet be present in the cached term set.
             target = canonical[facet_key].get(term.casefold(), term)
             url = (
-                _query_url(f"/browse/{spec.key}", [(facet_key, target)])
+                _query_url(link_path, [(facet_key, target)])
                 if len(target) <= MAX_FACET_VALUE_LENGTH
                 else None
             )

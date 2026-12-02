@@ -450,6 +450,25 @@ def test_item_facet_links_open_type_browse(facet_client, facet_catalog, item_typ
         assert f'data-type="{item_type}"' in result.text
 
 
+def test_item_facet_links_can_target_global_search(facet_client, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("BIBLIOTEQ_FACET_LINK_TARGET", "search")
+    get_settings.cache_clear()
+
+    response = facet_client.get("/library/item/book/1")
+    assert response.status_code == 200
+    page = _PageLinks()
+    page.feed(response.text)
+    term_link = next(
+        link
+        for link in page.links
+        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+    )
+    assert parse_qs(urlsplit(term_link).query) == {"category": ["History"]}
+    assert facet_client.get(term_link).status_code == 200
+
+
 def test_item_facet_links_in_lazy_tab(facet_client, facet_catalog):
     from app.deps import get_catalog
     from app.item_types import FieldsSection, TabSpec
