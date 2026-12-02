@@ -6,12 +6,15 @@
 <p class="count">
   {% trans count=series.items.total %}{{ count }} item{% pluralize %}{{ count }} items{% endtrans %}
 </p>
+{% if spec.key == 'book' %}
+<p class="series-note">{% trans %}A book may belong to more than one series. The volume number is associated only with the first series title.{% endtrans %}</p>
+{% endif %}
 <form action="{{ base }}{{ series_action }}" method="get" class="sort-form">
   {% if series_key %}
   <input type="hidden" name="kind" value="{{ series_key.kind }}">
   <input type="hidden" name="value" value="{{ series_key.value }}">
   {% endif %}
-  <label for="issue-sort">{{ _('Issue order') }}</label>
+  <label for="issue-sort">{{ _('Volume order') if spec.key == 'book' else _('Issue order') }}</label>
   <select id="issue-sort" name="sort">
     <option value="asc" {{ 'selected' if sort_direction == 'asc' }}>{{ _('Oldest first') }}</option>
     <option value="desc" {{ 'selected' if sort_direction == 'desc' }}>{{ _('Newest first') }}</option>

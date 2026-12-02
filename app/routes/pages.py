@@ -113,6 +113,18 @@ def _item_texts(request: Request, spec, item: repository.Item) -> ItemTexts:
     return build_item_texts(spec, item.title, item.title_values, translations.gettext, language)
 
 
+def _series_links(spec: ItemType, texts: ItemTexts) -> list[dict[str, str | None]]:
+    """Build safely encoded links for the structured book-series subtitle."""
+    return [
+        {
+            "title": part.title,
+            "url": repository.series_title_url(spec, part.title),
+            "volume": part.volume,
+        }
+        for part in texts.series_titles
+    ]
+
+
 def _item_facet_links(
     request: Request, conn: Connection, catalog: Catalog, spec: ItemType, tabs: list[repository.Tab]
 ) -> dict[tuple[str, str], list[tuple[str, str | None]]]:
@@ -476,7 +488,9 @@ def series_by_key(
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     spec = require_type(type_key, catalog)
-    if spec.key not in {"journal", "magazine"}:
+    if spec.key not in {"journal", "magazine"} and not (
+        spec.key == "book" and kind == "title"
+    ):
         raise HTTPException(status_code=404, detail="Item not found")
     settings = get_settings()
     if kind == "title":
@@ -577,6 +591,8 @@ def series(
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     spec = require_type(type_key, catalog)
+    if spec.key not in {"journal", "magazine"}:
+        raise HTTPException(status_code=404, detail="Item not found")
     settings = get_settings()
     series = repository.get_series(
         conn, catalog, spec, series_id, page, settings.page_size, sort, settings.title_sort
@@ -610,6 +626,7 @@ def item_detail(
     item = repository.get_item(conn, catalog, spec, item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
+    texts = _item_texts(request, spec, item)
     return templates.TemplateResponse(
         request,
         "item.html",
@@ -617,7 +634,8 @@ def item_detail(
             "types": catalog.types.values(),
             "item": item,
             "spec": spec,
-            "texts": _item_texts(request, spec, item),
+            "texts": texts,
+            "series_links": _series_links(spec, texts),
             "facet_links": _item_facet_links(request, conn, catalog, spec, item.tabs),
         },
     )
@@ -653,6 +671,7 @@ def item_tab(
         item = repository.get_item(conn, catalog, spec, item_id, load=tab_key)
         if item is None:
             raise HTTPException(status_code=404, detail="Item not found")
+        texts = _item_texts(request, spec, item)
         response = templates.TemplateResponse(
             request,
             "item.html",
@@ -660,7 +679,8 @@ def item_tab(
                 "types": catalog.types.values(),
                 "item": item,
                 "spec": spec,
-                "texts": _item_texts(request, spec, item),
+                "texts": texts,
+                "series_links": _series_links(spec, texts),
                 "facet_links": _item_facet_links(request, conn, catalog, spec, item.tabs),
             },
         )
