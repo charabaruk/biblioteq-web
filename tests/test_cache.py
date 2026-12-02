@@ -179,6 +179,50 @@ def test_local_cache_coalesces_concurrent_cold_loads():
     assert calls == 1
 
 
+def test_cache_rechecks_after_acquiring_a_lease():
+    started = Event()
+    read_miss = Event()
+    allow_load = Event()
+    allow_acquire = Event()
+
+    class PausingBackend(LocalCacheBackend):
+        def get(self, key):
+            value = super().get(key)
+            if value is None and started.is_set():
+                read_miss.set()
+                assert allow_acquire.wait(timeout=2)
+            return value
+
+    cache = Cache(
+        PausingBackend(max_bytes=1024),
+        namespace="test",
+        freshness_seconds=10,
+        max_stale_seconds=30,
+        wait_timeout_seconds=1,
+        clock=Clock(),
+    )
+    calls = 0
+
+    def load():
+        nonlocal calls
+        calls += 1
+        started.set()
+        assert allow_load.wait(timeout=2)
+        return ["snapshot"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(cache.get_or_load, "items", load)
+        assert started.wait(timeout=2)
+        second = pool.submit(cache.get_or_load, "items", load)
+        assert read_miss.wait(timeout=2)
+        allow_load.set()
+        assert first.result(timeout=2) == ["snapshot"]
+        allow_acquire.set()
+        assert second.result(timeout=2) == ["snapshot"]
+
+    assert calls == 1
+
+
 def test_local_cache_evicts_entries_to_respect_byte_limit():
     cache = make_cache(Clock(), max_bytes=110)
     calls = {"first": 0, "second": 0}

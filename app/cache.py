@@ -231,6 +231,16 @@ class Cache:
 
     def _refresh(self, key, owner, loader, stale_value, has_stale_value):
         try:
+            # Another owner may have published between our read and lease acquisition.
+            entry = self._read(key)
+            if entry is not None:
+                cached, loaded_at = entry
+                age = self._clock() - loaded_at
+                if 0 <= age < self._freshness_seconds:
+                    self._backend.release(key, owner)
+                    return cached
+                if 0 <= age <= self._max_stale_seconds:
+                    stale_value, has_stale_value = cached, True
             value = loader()
             payload = self._encode(value, self._clock())
             self._backend.publish(key, owner, payload, self._max_stale_seconds)
