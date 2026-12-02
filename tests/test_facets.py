@@ -2,6 +2,7 @@ import sqlite3
 from dataclasses import replace
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -330,3 +331,40 @@ def test_periodical_sort_form_preserves_facet_filters(facet_client, facet_catalo
         "sort": ["desc"],
         "page": ["2"],
     }
+
+
+@pytest.mark.parametrize("natural", [None, "integer"])
+def test_facet_filtering_on_configured_database(db_url, natural):
+    marker = f"facet{uuid4().hex}"
+    term = f"Straße {marker}"
+    names = [f"{marker} Vol 10", f"{marker} Vol 2"]
+    engine = create_engine(db_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text("INSERT INTO book (title, category) VALUES (:title, :category)"),
+                [
+                    {"title": names[0], "category": f"{term}\nHistory"},
+                    {"title": names[1], "category": f"{term.upper()}\nhistory"},
+                ],
+            )
+        with engine.connect() as conn:
+            catalog = repository.load_catalog(conn, "public")
+            filters = {"category": [term.upper(), "history"]}
+            first = repository.search(
+                conn, catalog, marker, ["book"], 1, 1, natural, facet_filters=filters
+            )
+            second = repository.search(
+                conn, catalog, marker, ["book"], 2, 1, natural, facet_filters=filters
+            )
+            assert first.total == second.total == 2
+            assert [first.items[0]["title"], second.items[0]["title"]] == (
+                names[::-1] if natural else names
+            )
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("DELETE FROM book WHERE title = :first OR title = :second"),
+                {"first": names[0], "second": names[1]},
+            )
+        engine.dispose()
