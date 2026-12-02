@@ -328,6 +328,33 @@ def test_browse_filters_and_pagination_preserve_repeated_values(facet_client, fa
     }
 
 
+@pytest.mark.parametrize("path", ["/search", "/browse/book"])
+def test_facet_pagination_round_trips_special_values(facet_client, facet_catalog, path):
+    conn, _ = facet_catalog
+    conn.execute(
+        text("INSERT INTO book (myoid, title, category) VALUES (:id, :title, :category)"),
+        [
+            {"id": 2, "title": "Facet 1", "category": "A&B / 100%\nStraße"},
+            {"id": 3, "title": "Facet 2", "category": "A&B / 100%\nSTRASSE"},
+        ],
+    )
+    conn.commit()
+    params = [("category", "A&B / 100%"), ("category", "Straße")]
+    if path == "/search":
+        params.append(("q", "Facet"))
+    response = facet_client.get(path, params=params)
+    assert response.status_code == 200
+    assert ("2 results" if path == "/search" else "2 items") in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    next_link = next(link for link in page.links if "page=2" in link)
+    assert urlsplit(next_link).path == f"/library{path}"
+    expected = {"category": ["A&B / 100%", "Straße"], "page": ["2"]}
+    if path == "/search":
+        expected["q"] = ["Facet"]
+    assert parse_qs(urlsplit(next_link).query) == expected
+
+
 def test_browse_rejects_unsupported_facets_but_ignores_blank_values(facet_client):
     assert facet_client.get("/browse/book?genre=History").status_code == 400
     assert facet_client.get("/browse/videogame?category=History").status_code == 400
