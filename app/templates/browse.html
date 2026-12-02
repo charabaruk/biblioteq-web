@@ -34,11 +34,7 @@
 <nav class="browse-facets" aria-label="{{ _('Browse terms') }}">
   <span>{{ _('Browse by') }}:</span>
   {% for facet_key, _column in spec.facet_columns %}
-    {% if facet_key == 'category' %}
-  <a href="{{ base }}/terms/category/{{ spec.key }}">{{ _('Categories') }}</a>
-    {% elif facet_key == 'genre' %}
-  <a href="{{ base }}/terms/genre/{{ spec.key }}">{{ _('Genres') }}</a>
-    {% endif %}
+  <a href="{{ base }}/terms/{{ facet_key }}/{{ spec.key }}">{{ facets[facet_key].title }}</a>
   {% endfor %}
 </nav>
 {% endif %}

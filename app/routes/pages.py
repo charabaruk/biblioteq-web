@@ -32,9 +32,10 @@ SortDirection = Literal["asc", "desc"]
 HOME_RECENT = 6
 
 
-def _facet_filters(category: list[str] | None, genre: list[str] | None) -> dict[str, list[str]]:
+def _facet_filters(**requested: list[str] | None) -> dict[str, list[str]]:
     filters = {}
-    for key, values in (("category", category), ("genre", genre)):
+    for key in FACETS:
+        values = requested.get(key)
         seen: set[str] = set()
         selected = []
         for value in values or []:
@@ -278,13 +279,34 @@ def search(
     location: LocationFilter = "",
     category: Annotated[list[FacetValue] | None, Query()] = None,
     genre: Annotated[list[FacetValue] | None, Query()] = None,
+    author: Annotated[list[FacetValue] | None, Query()] = None,
+    artist: Annotated[list[FacetValue] | None, Query()] = None,
+    director: Annotated[list[FacetValue] | None, Query()] = None,
+    actor: Annotated[list[FacetValue] | None, Query()] = None,
+    publisher: Annotated[list[FacetValue] | None, Query()] = None,
+    developer: Annotated[list[FacetValue] | None, Query()] = None,
+    client: Annotated[list[FacetValue] | None, Query()] = None,
+    studio: Annotated[list[FacetValue] | None, Query()] = None,
+    recording_label: Annotated[list[FacetValue] | None, Query()] = None,
     page: PageNo = 1,
     conn: Connection = Depends(get_conn),
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     selected = [type] if type in catalog.types else []
     settings = get_settings()
-    filters = _facet_filters(category, genre)
+    filters = _facet_filters(
+        category=category,
+        genre=genre,
+        author=author,
+        artist=artist,
+        director=director,
+        actor=actor,
+        publisher=publisher,
+        developer=developer,
+        client=client,
+        studio=studio,
+        recording_label=recording_label,
+    )
     params = (
         ([("q", q)] if q is not None else [])
         + ([("type", type)] if type else [])
@@ -333,6 +355,15 @@ def browse(
     location: LocationFilter = "",
     category: Annotated[list[FacetValue] | None, Query()] = None,
     genre: Annotated[list[FacetValue] | None, Query()] = None,
+    author: Annotated[list[FacetValue] | None, Query()] = None,
+    artist: Annotated[list[FacetValue] | None, Query()] = None,
+    director: Annotated[list[FacetValue] | None, Query()] = None,
+    actor: Annotated[list[FacetValue] | None, Query()] = None,
+    publisher: Annotated[list[FacetValue] | None, Query()] = None,
+    developer: Annotated[list[FacetValue] | None, Query()] = None,
+    client: Annotated[list[FacetValue] | None, Query()] = None,
+    studio: Annotated[list[FacetValue] | None, Query()] = None,
+    recording_label: Annotated[list[FacetValue] | None, Query()] = None,
     sort: Annotated[SortDirection, Query()] = "asc",
     page: PageNo = 1,
     conn: Connection = Depends(get_conn),
@@ -340,7 +371,19 @@ def browse(
 ):
     spec = require_type(type_key, catalog)
     settings = get_settings()
-    filters = _facet_filters(category, genre)
+    filters = _facet_filters(
+        category=category,
+        genre=genre,
+        author=author,
+        artist=artist,
+        director=director,
+        actor=actor,
+        publisher=publisher,
+        developer=developer,
+        client=client,
+        studio=studio,
+        recording_label=recording_label,
+    )
     if any(FACETS[key].column(spec) is None for key in filters):
         raise HTTPException(status_code=400, detail="Facet not supported for item type")
     result = repository.search(

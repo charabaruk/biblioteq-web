@@ -29,9 +29,20 @@ def test_facet_columns_are_explicit_and_independent():
         spec.key: {key: facet.column(spec) for key, facet in FACETS.items()} for spec in ITEM_TYPES
     }
     for key in ("book", "dvd", "cd", "journal", "magazine"):
-        assert columns[key] == {"category": "category", "genre": None}
-    assert columns["videogame"] == {"category": None, "genre": "genre"}
-    assert columns["photograph"] == {"category": None, "genre": None}
+        assert (columns[key]["category"], columns[key]["genre"]) == ("category", None)
+    assert (columns["videogame"]["category"], columns["videogame"]["genre"]) == (None, "genre")
+    assert (columns["photograph"]["category"], columns["photograph"]["genre"]) == (None, None)
+    assert columns["book"]["author"] == columns["greyliterature"]["author"] == "author"
+    assert columns["cd"]["artist"] == "artist"
+    assert columns["dvd"]["director"] == "dvddirector"
+    assert columns["dvd"]["actor"] == "dvdactor"
+    for creator in ("author", "artist", "director", "actor"):
+        assert [key for key, facet in columns.items() if facet[creator]] == {
+            "author": ["book", "greyliterature"],
+            "artist": ["cd"],
+            "director": ["dvd"],
+            "actor": ["dvd"],
+        }[creator]
 
 
 @pytest.fixture
@@ -40,9 +51,22 @@ def facet_catalog(tmp_path):
     with sqlite3.connect(path) as db:
         db.executescript(
             """
-            CREATE TABLE book (myoid INTEGER PRIMARY KEY, title TEXT, category TEXT);
-            CREATE TABLE dvd (myoid INTEGER PRIMARY KEY, title TEXT, category TEXT);
-            CREATE TABLE videogame (myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT);
+            CREATE TABLE book (
+                myoid INTEGER PRIMARY KEY, title TEXT, category TEXT, author TEXT, publisher TEXT
+            );
+            CREATE TABLE dvd (
+                myoid INTEGER PRIMARY KEY, title TEXT, category TEXT,
+                dvddirector TEXT, dvdactor TEXT, studio TEXT
+            );
+            CREATE TABLE cd (
+                myoid INTEGER PRIMARY KEY, title TEXT, artist TEXT, recording_label TEXT
+            );
+            CREATE TABLE grey_literature (
+                myoid INTEGER PRIMARY KEY, document_title TEXT, author TEXT, client TEXT
+            );
+            CREATE TABLE videogame (
+                myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT, publisher TEXT, developer TEXT
+            );
             CREATE TABLE journal (
                 myoid INTEGER PRIMARY KEY, title TEXT, category TEXT, location TEXT,
                 display_number INTEGER, issuevolume INTEGER, issueno INTEGER, pdate TEXT
@@ -50,10 +74,22 @@ def facet_catalog(tmp_path):
             INSERT INTO book VALUES (1, 'A', ' history
 Straße
 N/A
-UNKNOWN');
+UNKNOWN', 'Ann Smith
+Bob Jones
+N/A', 'Acme Press
+acme press');
             INSERT INTO dvd VALUES (1, 'B', 'History
-STRASSE');
-            INSERT INTO videogame VALUES (1, 'C', 'History');
+STRASSE', 'Jane Roe', 'Al Pacino
+al pacino
+N/A', 'Big Studio
+N/A');
+            INSERT INTO cd VALUES (1, 'D', 'The Band
+Guest Singer', 'Indie Label
+indie label');
+            INSERT INTO grey_literature VALUES (1, 'E', 'ann smith', 'Client A
+client a');
+            INSERT INTO videogame VALUES (1, 'C', 'History', 'Big Pub', 'Dev Studio
+Side Dev');
             """
         )
     engine = create_engine(f"sqlite:///{path}")
@@ -295,7 +331,7 @@ def test_terms_index_global_and_type_scopes(facet_client):
     term_link = next(
         link
         for link in page.links
-        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+        if urlsplit(link).path == "/library/search" and "category" in urlsplit(link).query
     )
     assert parse_qs(urlsplit(term_link).query) == {"category": ["History"]}
 
@@ -449,7 +485,7 @@ def test_item_facet_links_open_type_browse(facet_client, facet_catalog, item_typ
     links = {
         label: urlsplit(link)
         for label, link in zip(page.link_texts, page.links, strict=True)
-        if urlsplit(link).path == f"/library/browse/{item_type}" and urlsplit(link).query
+        if urlsplit(link).path == f"/library/browse/{item_type}" and facet in urlsplit(link).query
     }
     assert set(links) == {"History", value, "UNKNOWN"}
     assert parse_qs(links["History"].query) == {
@@ -477,7 +513,7 @@ def test_item_facet_links_can_target_global_search(facet_client, monkeypatch):
     term_link = next(
         link
         for link in page.links
-        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+        if urlsplit(link).path == "/library/search" and "category" in urlsplit(link).query
     )
     assert parse_qs(urlsplit(term_link).query) == {"category": ["History"]}
     assert facet_client.get(term_link).status_code == 200
@@ -873,3 +909,202 @@ def test_facet_filtering_on_configured_database(db_url, natural):
                 {"first": names[0], "second": names[1]},
             )
         engine.dispose()
+
+
+CREATOR_FACETS = {
+    "author": ("book", "greyliterature"),
+    "artist": ("cd",),
+    "director": ("dvd",),
+    "actor": ("dvd",),
+}
+
+
+def test_creator_terms_split_lines_and_merge_case_variants(facet_catalog, facet_cache):
+    conn, catalog = facet_catalog
+    assert facet_service.terms(conn, catalog, facet_cache, "author") == [
+        "Ann Smith",
+        "Bob Jones",
+    ]
+    assert facet_service.terms(conn, catalog, facet_cache, "author", "greyliterature") == [
+        "ann smith"
+    ]
+    assert facet_service.terms(conn, catalog, facet_cache, "artist") == [
+        "Guest Singer",
+        "The Band",
+    ]
+    assert facet_service.terms(conn, catalog, facet_cache, "director") == ["Jane Roe"]
+    assert facet_service.terms(conn, catalog, facet_cache, "actor") == ["Al Pacino"]
+    with pytest.raises(ValueError):
+        facet_service.terms(conn, catalog, facet_cache, "actor", "book")
+
+
+@pytest.mark.parametrize(
+    ("facet", "values", "types"),
+    [
+        ("author", ["ann smith"], {"book", "greyliterature"}),
+        ("author", ["Bob Jones", "Ann Smith"], {"book"}),
+        ("artist", ["guest singer"], {"cd"}),
+        ("director", ["JANE ROE"], {"dvd"}),
+        ("actor", ["AL PACINO"], {"dvd"}),
+    ],
+)
+def test_creator_filters_match_whole_values(facet_catalog, facet, values, types):
+    conn, catalog = facet_catalog
+    result = repository.search(conn, catalog, "", [], 1, 10, facet_filters={facet: values})
+    assert {item["type"] for item in result.items} == types
+
+
+def test_creator_filters_do_not_match_partial_names(facet_catalog):
+    conn, catalog = facet_catalog
+    result = repository.search(conn, catalog, "", [], 1, 10, facet_filters={"author": ["Ann"]})
+    assert result.items == []
+
+
+@pytest.mark.parametrize(("facet", "types"), CREATOR_FACETS.items())
+def test_creator_terms_index_scopes(facet_client, facet, types):
+    assert facet_client.get(f"/library/terms/{facet}").status_code == 200
+    for type_key in types:
+        assert facet_client.get(f"/library/terms/{facet}/{type_key}").status_code == 200
+    assert facet_client.get(f"/library/terms/{facet}/videogame").status_code == 404
+
+
+def test_creator_terms_index_lists_each_name_and_heading(facet_client):
+    response = facet_client.get("/library/terms/author")
+    assert "<h1>Authors</h1>" in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    links = {
+        text: parse_qs(urlsplit(link).query)
+        for text, link in zip(page.link_texts, page.links, strict=True)
+        if urlsplit(link).path == "/library/search" and urlsplit(link).query
+    }
+    assert links == {"Ann Smith": {"author": ["Ann Smith"]}}
+    assert "<h1>Directors - DVDs</h1>" in facet_client.get("/library/terms/director/dvd").text
+
+
+def test_creator_item_links_are_per_name(facet_client):
+    response = facet_client.get("/library/item/dvd/1")
+    assert response.status_code == 200
+    page = _PageLinks()
+    page.feed(response.text)
+    links = {
+        text: parse_qs(urlsplit(link).query)
+        for text, link in zip(page.link_texts, page.links, strict=True)
+        if urlsplit(link).path == "/library/browse/dvd" and urlsplit(link).query
+    }
+    assert links["Jane Roe"] == {"director": ["Jane Roe"]}
+    assert links["Al Pacino"] == {"actor": ["Al Pacino"]}
+    assert links["al pacino"] == {"actor": ["Al Pacino"]}
+    assert "N/A" not in response.text
+
+    book = facet_client.get("/library/item/book/1")
+    page = _PageLinks()
+    page.feed(book.text)
+    assert "Ann Smith" in page.link_texts
+    assert "Bob Jones" in page.link_texts
+
+
+def test_creator_browse_filters_and_rejects_unsupported(facet_client):
+    response = facet_client.get("/library/browse/dvd", params={"actor": "al pacino"})
+    assert response.status_code == 200
+    assert 'data-type="dvd"' in response.text
+    assert "Actor: al pacino" in response.text
+    nav = facet_client.get("/library/browse/dvd").text
+    assert "/terms/director/dvd" in nav
+    assert "/terms/actor/dvd" in nav
+    assert facet_client.get("/library/browse/cd", params={"actor": "x"}).status_code == 400
+    assert facet_client.get("/library/browse/book", params={"artist": "x"}).status_code == 400
+
+
+def test_creator_filters_combine_with_other_facets_in_search(facet_client):
+    response = facet_client.get(
+        "/library/search", params=[("director", "Jane Roe"), ("actor", "Al Pacino")]
+    )
+    assert response.status_code == 200
+    assert 'data-type="dvd"' in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    assert ("director", "Jane Roe") in page.inputs
+    assert ("actor", "Al Pacino") in page.inputs
+    empty = facet_client.get("/library/search", params=[("author", "Jane Roe")])
+    assert 'data-type="' not in empty.text
+
+
+ORGANIZATION_FACETS = {
+    "publisher": ("book", "videogame"),
+    "developer": ("videogame",),
+    "client": ("greyliterature",),
+    "studio": ("dvd",),
+    "recording_label": ("cd",),
+}
+
+
+def test_organization_facet_columns_are_per_type():
+    for facet, types in ORGANIZATION_FACETS.items():
+        eligible = {spec.key for spec in ITEM_TYPES if FACETS[facet].column(spec)}
+        expected = set(types) | ({"journal", "magazine"} if facet == "publisher" else set())
+        assert eligible == expected
+    assert FACETS["studio"].column(next(s for s in ITEM_TYPES if s.key == "dvd")) == "studio"
+
+
+def test_organization_terms_merge_case_variants_and_skip_placeholders(facet_catalog, facet_cache):
+    conn, catalog = facet_catalog
+    terms = facet_service.terms
+    assert terms(conn, catalog, facet_cache, "publisher") == ["Acme Press", "Big Pub"]
+    assert terms(conn, catalog, facet_cache, "publisher", "book") == ["Acme Press"]
+    assert terms(conn, catalog, facet_cache, "developer") == ["Dev Studio", "Side Dev"]
+    assert terms(conn, catalog, facet_cache, "client") == ["Client A"]
+    assert terms(conn, catalog, facet_cache, "studio") == ["Big Studio"]
+    assert terms(conn, catalog, facet_cache, "recording_label") == ["Indie Label"]
+    with pytest.raises(ValueError):
+        terms(conn, catalog, facet_cache, "developer", "book")
+
+
+@pytest.mark.parametrize(
+    ("facet", "values", "types"),
+    [
+        ("publisher", ["ACME PRESS"], {"book"}),
+        ("publisher", ["big pub"], {"videogame"}),
+        ("developer", ["side dev", "Dev Studio"], {"videogame"}),
+        ("client", ["client a"], {"greyliterature"}),
+        ("studio", ["big studio"], {"dvd"}),
+        ("recording_label", ["INDIE LABEL"], {"cd"}),
+    ],
+)
+def test_organization_filters_match_whole_values(facet_catalog, facet, values, types):
+    conn, catalog = facet_catalog
+    result = repository.search(conn, catalog, "", [], 1, 10, facet_filters={facet: values})
+    assert {item["type"] for item in result.items} == types
+
+
+@pytest.mark.parametrize(("facet", "types"), ORGANIZATION_FACETS.items())
+def test_organization_term_indexes_and_browse_filters(facet_client, facet, types):
+    assert facet_client.get(f"/library/terms/{facet}").status_code == 200
+    for type_key in types:
+        assert facet_client.get(f"/library/terms/{facet}/{type_key}").status_code == 200
+        assert (
+            facet_client.get(f"/library/browse/{type_key}", params={facet: "x"}).status_code == 200
+        )
+    assert facet_client.get(f"/library/terms/{facet}/photograph").status_code == 404
+    assert facet_client.get("/library/browse/book", params={"developer": "x"}).status_code == 400
+
+
+def test_organization_item_links_and_headings(facet_client):
+    assert "<h1>Recording Labels</h1>" in facet_client.get("/library/terms/recording_label").text
+    for path, facet, name in (
+        ("/library/item/videogame/1", "developer", "Dev Studio"),
+        ("/library/item/videogame/1", "publisher", "Big Pub"),
+        ("/library/item/book/1", "publisher", "Acme Press"),
+        ("/library/item/greyliterature/1", "client", "Client A"),
+    ):
+        page = _PageLinks()
+        page.feed(facet_client.get(path).text)
+        links = {
+            text: parse_qs(urlsplit(link).query)
+            for text, link in zip(page.link_texts, page.links, strict=True)
+            if facet in urlsplit(link).query
+        }
+        assert links[name] == {facet: [name]}
+    response = facet_client.get("/library/search", params=[("studio", "x"), ("studio", "y")])
+    assert "[clear all]" in response.text
+    assert "Clear all studio filters" in response.text
