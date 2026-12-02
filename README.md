@@ -74,8 +74,8 @@ All settings are environment variables; see [.env.example](.env.example).
 | Path | Description |
 | --- | --- |
 | `/` | Search form and recently added items |
-| `/search?q=&type=&location=&category=&genre=&author=&artist=&director=&actor=&publisher=&developer=&client=&studio=&recording_label=&page=` | Search across item types, optionally filtered by location and facets |
-| `/browse/{type}?location=&category=&genre=&author=&artist=&director=&actor=&publisher=&developer=&client=&studio=&recording_label=&page=` | Browse one item type, optionally filtered by location and facets |
+| `/search` | Search across item types, optionally filtered by location and facets |
+| `/browse/{type}` | Browse one item type, optionally filtered by location and facets |
 | `/terms/{facet}?q=&page=` | Browse and search category, genre, author, artist, director, actor, publisher, developer, client, studio or recording label names across eligible item types |
 | `/terms/{facet}/{type}?q=&page=` | Browse and search category, genre, author, artist, director, actor, publisher, developer, client, studio or recording label names for one eligible type |
 | `/browse/{type}/by-series?page=` | Browse journal, magazine, or book series; books with no series title are omitted |
