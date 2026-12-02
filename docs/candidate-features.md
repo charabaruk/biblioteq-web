@@ -16,7 +16,7 @@ This checklist follows the version goals in the [roadmap](roadmap.md). Items lis
 
 ## v0.4: Related Catalog Records
 
-- [x] **Book series pages:** Group books by each normalized series title and show the volume strings that apply to the first series. A null or empty series title means the book is standalone.
+- [x] **Book series pages:** Browse and group books by each normalized series title and show the volume strings that apply to the first series. A null or empty series title means the book is standalone.
 - [ ] **Journal and magazine publication pages:** Group issues by ISSN and show all issues for the serial publication.
 - [ ] **Category browsing:** List item categories and browse items in them.
 - [ ] **Author browsing:** List authors / artists and browse items by them.

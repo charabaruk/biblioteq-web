@@ -17,6 +17,7 @@ PAGES = {
     "browse": "/browse/book",
     "browse-periodicals": "/browse/journal",
     "browse-periodical-series": "/browse/journal/by-series",
+    "browse-book-series": "/browse/book/by-series",
     "browse-location": "/browse/book?location=Orphan%20Room",
     "browse-category": "/browse/book?category=History",
     "search-location": "/search?location=Orphan%20Room",

@@ -78,7 +78,7 @@ All settings are environment variables; see [.env.example](.env.example).
 | `/browse/{type}?location=&category=&genre=&author=&artist=&director=&actor=&publisher=&developer=&client=&studio=&recording_label=&page=` | Browse one item type, optionally filtered by location and facets |
 | `/terms/{facet}?q=&page=` | Browse and search category, genre, author, artist, director, actor, publisher, developer, client, studio or recording label names across eligible item types |
 | `/terms/{facet}/{type}?q=&page=` | Browse and search category, genre, author, artist, director, actor, publisher, developer, client, studio or recording label names for one eligible type |
-| `/browse/{type}/by-series?page=` | Browse journal or magazine series by their newest issues |
+| `/browse/{type}/by-series?page=` | Browse journal, magazine, or book series; books with no series title are omitted |
 | `/series/book/by-title/{title}?sort=&page=` | Browse books in one normalized, exact series title, ordered by volume |
 | `/series/book?kind=title&value=&sort=&page=` | Query-parameter form of a book series URL |
 | `/location/{name}` | Recently added items at a location; `UNKNOWN` lists items with none |
@@ -109,6 +109,9 @@ and treats each non-empty line as a separate, case-sensitive series membership.
 A multi-series book appears on every matching series page. Its
 `volume_number` belongs only to the first non-empty series line; later series
 pages list the book without a volume and after numbered volumes.
+The book series browse index shows one card per series. The member with the
+highest primary key represents that card and supplies its cover; a missing
+cover uses the standard placeholder.
 
 ## Production
 
