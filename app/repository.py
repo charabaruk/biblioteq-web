@@ -114,6 +114,8 @@ class Series:
 
 def series_title_url(spec: ItemType, title: str) -> str:
     """Return the title-based series URL for an item type."""
+    if title in {".", ".."}:
+        return f"/series/{spec.key}?{urlencode({'kind': 'title', 'value': title})}"
     return f"/series/{spec.key}/by-title/{url_quote(title, safe='')}"
 
 

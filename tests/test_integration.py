@@ -41,6 +41,12 @@ def book_series_rows(db_url):
             "series": "shared series",
             "volume": "1",
         },
+        {
+            "id": 9105,
+            "title": "Dot Series",
+            "series": ".",
+            "volume": "1",
+        },
     ]
     with engine.begin() as conn:
         conn.execute(
@@ -54,7 +60,7 @@ def book_series_rows(db_url):
     with engine.begin() as conn:
         conn.execute(
             text("DELETE FROM book WHERE myoid BETWEEN :first AND :last"),
-            {"first": 9100, "last": 9104},
+            {"first": 9100, "last": 9105},
         )
     engine.dispose()
 
@@ -459,6 +465,15 @@ def test_book_series_supports_query_route_and_reserved_titles(client, book_serie
 
     path = _title_series_path("book", "Shared / Series & More")
     assert 'data-id="9103"' in client.get(path).text
+
+
+def test_book_series_uses_query_route_for_unsafe_dot_title(client, book_series_rows):
+    from html import unescape
+
+    item = client.get("/item/book/9105")
+    listing_url = "/series/book?kind=title&value=."
+    assert f'href="{listing_url}"' in unescape(item.text)
+    assert 'data-id="9105"' in client.get(listing_url).text
 
 
 def test_book_series_is_exact_and_rejects_id_and_unscoped_routes(client, book_series_rows):
