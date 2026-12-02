@@ -130,6 +130,17 @@ def test_unavailable_cache_is_not_an_empty_term_set(facet_catalog, facet_cache, 
         facet_service.terms(conn, catalog, facet_cache, "category")
 
 
+@pytest.mark.parametrize("cached_value", [None, ["History", 1]])
+def test_cached_terms_reject_invalid_cache_values(
+    facet_catalog, facet_cache, monkeypatch, cached_value
+):
+    conn, catalog = facet_catalog
+    monkeypatch.setattr(facet_cache, "get_or_load", lambda key, loader: cached_value)
+
+    with pytest.raises(CacheUnavailable, match="invalid cached facet terms"):
+        facet_service.terms(conn, catalog, facet_cache, "category")
+
+
 def test_type_can_declare_both_facets(facet_catalog):
     _, catalog = facet_catalog
     book = catalog.types["book"]
