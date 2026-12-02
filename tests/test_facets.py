@@ -559,13 +559,13 @@ def test_search_active_facets_have_localized_clear_links(facet_client):
     page = _PageLinks()
     page.feed(response.text)
     clear_links = dict(zip(page.link_texts, page.links, strict=True))
-    assert parse_qs(urlsplit(clear_links["Clear category filter"]).query) == {
+    assert parse_qs(urlsplit(clear_links["Clear all category filters"]).query) == {
         "q": ["Dune"],
         "type": ["book"],
         "location": ["Shelf & A"],
         "genre": ["Sci Fi"],
     }
-    assert parse_qs(urlsplit(clear_links["Clear genre filter"]).query) == {
+    assert parse_qs(urlsplit(clear_links["Clear all genre filters"]).query) == {
         "q": ["Dune"],
         "type": ["book"],
         "location": ["Shelf & A"],
@@ -573,8 +573,56 @@ def test_search_active_facets_have_localized_clear_links(facet_client):
     }
     assert all(
         urlsplit(clear_links[label]).path == "/library/search"
-        for label in ("Clear category filter", "Clear genre filter")
+        for label in ("Clear all category filters", "Clear all genre filters")
     )
+
+
+def test_search_can_clear_individual_facet_values(facet_client):
+    response = facet_client.get(
+        "/search",
+        params=[
+            ("q", "Dune"),
+            ("type", "book"),
+            ("location", "Shelf & A"),
+            ("category", "History"),
+            ("category", "Science"),
+            ("genre", "Sci Fi"),
+            ("genre", "Fantasy"),
+        ],
+    )
+    assert response.status_code == 200
+
+    page = _PageLinks()
+    page.feed(response.text)
+    clear_links = dict(zip(page.link_texts, page.links, strict=True))
+
+    assert parse_qs(urlsplit(clear_links["Clear category filter for History"]).query) == {
+        "q": ["Dune"],
+        "type": ["book"],
+        "location": ["Shelf & A"],
+        "category": ["Science"],
+        "genre": ["Sci Fi", "Fantasy"],
+    }
+    assert parse_qs(urlsplit(clear_links["Clear category filter for Science"]).query) == {
+        "q": ["Dune"],
+        "type": ["book"],
+        "location": ["Shelf & A"],
+        "category": ["History"],
+        "genre": ["Sci Fi", "Fantasy"],
+    }
+    assert parse_qs(urlsplit(clear_links["Clear all category filters"]).query) == {
+        "q": ["Dune"],
+        "type": ["book"],
+        "location": ["Shelf & A"],
+        "genre": ["Sci Fi", "Fantasy"],
+    }
+    assert parse_qs(urlsplit(clear_links["Clear genre filter for Sci Fi"]).query) == {
+        "q": ["Dune"],
+        "type": ["book"],
+        "location": ["Shelf & A"],
+        "category": ["History", "Science"],
+        "genre": ["Fantasy"],
+    }
 
 
 def test_search_filters_support_special_characters_and_blank_values(facet_client, facet_catalog):
@@ -667,7 +715,7 @@ def test_browse_links_supported_facet_indexes_after_active_filters(facet_client)
         "/library/browse/journal", params={"category": "History", "location": "Room"}
     )
     assert response.status_code == 200
-    assert response.text.index("Clear category filter") < response.text.index("browse-facets")
+    assert response.text.index("Clear all category filters") < response.text.index("browse-facets")
     assert response.text.index("Clear filter") < response.text.index("browse-facets")
     assert response.text.index("browse-facets") < response.text.index('class="count"')
 
@@ -727,7 +775,12 @@ def test_browse_clear_links_preserve_other_filters_and_issue_sort(facet_client, 
     conn.commit()
     response = facet_client.get(
         "/browse/journal",
-        params=[("category", "A&B / 100%"), ("location", "Shelf & A"), ("sort", "desc")],
+        params=[
+            ("category", "A&B / 100%"),
+            ("category", "History"),
+            ("location", "Shelf & A"),
+            ("sort", "desc"),
+        ],
     )
     assert response.status_code == 200
     assert "Category:" in response.text
@@ -735,7 +788,8 @@ def test_browse_clear_links_preserve_other_filters_and_issue_sort(facet_client, 
     page = _PageLinks()
     page.feed(response.text)
     clear_links = dict(zip(page.link_texts, page.links, strict=True))
-    clear_link = clear_links["Clear category filter"]
+    clear_link = clear_links["Clear all category filters"]
+    individual_clear_link = clear_links["Clear category filter for A&B / 100%"]
     location_clear_link = next(
         link for link, label in zip(page.links, page.link_texts, strict=True)
         if label == "Clear filter"
@@ -745,10 +799,15 @@ def test_browse_clear_links_preserve_other_filters_and_issue_sort(facet_client, 
         "sort": ["desc"],
         "location": ["Shelf & A"],
     }
+    assert parse_qs(urlsplit(individual_clear_link).query) == {
+        "sort": ["desc"],
+        "location": ["Shelf & A"],
+        "category": ["History"],
+    }
     assert urlsplit(location_clear_link).path == "/library/browse/journal"
     assert parse_qs(urlsplit(location_clear_link).query) == {
         "sort": ["desc"],
-        "category": ["A&B / 100%"],
+        "category": ["A&B / 100%", "History"],
     }
 
 

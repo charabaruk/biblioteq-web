@@ -68,6 +68,31 @@ def _facet_clear_urls(
     }
 
 
+def _facet_value_clear_urls(
+    path: str, filters: dict[str, list[str]], preserved_params: list[tuple[str, str]]
+) -> dict[str, dict[str, str]]:
+    urls: dict[str, dict[str, str]] = {}
+    for key, values in filters.items():
+        urls[key] = {}
+        for value in values:
+            remaining_filters = {
+                other: [
+                    selected
+                    for selected in selected_values
+                    if other != key or selected != value
+                ]
+                for other, selected_values in filters.items()
+            }
+            urls[key][value] = _query_url(
+                path,
+                preserved_params
+                + _facet_query(
+                    {other: selected for other, selected in remaining_filters.items() if selected}
+                ),
+            )
+    return urls
+
+
 def _local_redirect_target(target: str, root_path: str) -> str:
     parsed = urlsplit(target)
     if (
@@ -276,6 +301,7 @@ def search(
         + ([("location", location)] if location else [])
     )
     facet_clear_urls = _facet_clear_urls("/search", filters, params)
+    facet_value_clear_urls = _facet_value_clear_urls("/search", filters, params)
     result = None
     pager = None
     if q is not None or filters:
@@ -301,6 +327,7 @@ def search(
             "location": location,
             "facet_filters": filters,
             "facet_clear_urls": facet_clear_urls,
+            "facet_value_clear_urls": facet_value_clear_urls,
             "locations": repository.location_options(conn, catalog),
             "result": result,
             "pager": pager,
@@ -343,10 +370,16 @@ def browse(
         pager_params.append(("location", location))
     pager_params.extend(_facet_query(filters))
     browse_path = f"/browse/{spec.key}"
+    clear_preserved_params = (
+        ([("sort", sort)] if spec.issue else []) + ([("location", location)] if location else [])
+    )
     facet_clear_urls = _facet_clear_urls(
         browse_path,
         filters,
-        ([("sort", sort)] if spec.issue else []) + ([("location", location)] if location else []),
+        clear_preserved_params,
+    )
+    facet_value_clear_urls = _facet_value_clear_urls(
+        browse_path, filters, clear_preserved_params
     )
     location_clear_url = _query_url(
         browse_path,
@@ -361,6 +394,7 @@ def browse(
             "location": location,
             "facet_filters": filters,
             "facet_clear_urls": facet_clear_urls,
+            "facet_value_clear_urls": facet_value_clear_urls,
             "location_clear_url": location_clear_url,
             "sort_direction": sort,
             "result": result,
