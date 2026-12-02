@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: biblioteq-web 0.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/charabaruk/biblioteq-web/issues\n"
-"POT-Creation-Date: 2026-11-11 17:42-0500\n"
+"POT-Creation-Date: 2026-12-01 21:02-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: app/item_titles.py:72 app/templates/_components.html:10
+#: app/item_titles.py:72 app/templates/_components.html:11
 #, python-format
 msgid "vol. %(volume)s no. %(issue)s"
 msgstr ""
@@ -38,531 +38,531 @@ msgstr ""
 msgid "%(series)s volume %(volume)s"
 msgstr ""
 
-#: app/item_types.py:137
+#: app/item_types.py:138
 msgctxt "item-type"
 msgid "Book"
 msgstr ""
 
-#: app/item_types.py:138
+#: app/item_types.py:139
 msgctxt "item-type"
 msgid "Books"
 msgstr ""
 
-#: app/item_types.py:143 app/item_types.py:175
+#: app/item_types.py:145 app/item_types.py:177
 msgid "ISBN-13"
 msgstr ""
 
-#: app/item_types.py:159
+#: app/item_types.py:161
 msgctxt "tab-book"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:161 app/item_types.py:248 app/item_types.py:325
-#: app/item_types.py:414 app/item_types.py:491 app/item_types.py:567
+#: app/item_types.py:163 app/item_types.py:251 app/item_types.py:329
+#: app/item_types.py:419 app/item_types.py:497 app/item_types.py:574
 msgid "Description"
 msgstr ""
 
-#: app/item_types.py:164
+#: app/item_types.py:166
 msgid "Series Title"
 msgstr ""
 
-#: app/item_types.py:165
+#: app/item_types.py:167
 msgid "Volume Number"
 msgstr ""
 
-#: app/item_types.py:166 app/item_types.py:643
+#: app/item_types.py:168 app/item_types.py:650
 msgid "Authors"
 msgstr ""
 
-#: app/item_types.py:167 app/item_types.py:417 app/item_types.py:494
-#: app/item_types.py:573
+#: app/item_types.py:169 app/item_types.py:422 app/item_types.py:500
+#: app/item_types.py:580
 msgid "Publisher"
 msgstr ""
 
-#: app/item_types.py:168 app/item_types.py:418 app/item_types.py:495
+#: app/item_types.py:170 app/item_types.py:423 app/item_types.py:501
 msgid "Publication Date"
 msgstr ""
 
-#: app/item_types.py:169 app/item_types.py:419 app/item_types.py:496
-#: app/item_types.py:575
+#: app/item_types.py:171 app/item_types.py:424 app/item_types.py:502
+#: app/item_types.py:582
 msgid "Place of Publication"
 msgstr ""
 
-#: app/item_types.py:170
+#: app/item_types.py:172
 msgid "Edition"
 msgstr ""
 
-#: app/item_types.py:171 app/item_types.py:256 app/item_types.py:348
-#: app/item_types.py:423 app/item_types.py:500
+#: app/item_types.py:173 app/item_types.py:259 app/item_types.py:352
+#: app/item_types.py:428 app/item_types.py:506
 msgid "Categories"
 msgstr ""
 
-#: app/item_types.py:172 app/item_types.py:257 app/item_types.py:349
-#: app/item_types.py:424 app/item_types.py:501 app/item_types.py:577
+#: app/item_types.py:174 app/item_types.py:260 app/item_types.py:353
+#: app/item_types.py:429 app/item_types.py:507 app/item_types.py:584
 #: app/templates/base.html:30
 msgid "Language"
 msgstr ""
 
-#: app/item_types.py:173
+#: app/item_types.py:175
 msgid "Target Audience"
 msgstr ""
 
-#: app/item_types.py:174
+#: app/item_types.py:176
 msgid "ISBN-10"
 msgstr ""
 
-#: app/item_types.py:176
+#: app/item_types.py:178
 msgid "Book Binding Type"
 msgstr ""
 
-#: app/item_types.py:177 app/item_types.py:193 app/item_types.py:258
-#: app/item_types.py:278 app/item_types.py:351 app/item_types.py:367
-#: app/item_types.py:426 app/item_types.py:442 app/item_types.py:503
-#: app/item_types.py:519 app/item_types.py:578 app/item_types.py:593
-#: app/item_types.py:649 app/item_types.py:698
+#: app/item_types.py:179 app/item_types.py:195 app/item_types.py:261
+#: app/item_types.py:281 app/item_types.py:355 app/item_types.py:371
+#: app/item_types.py:431 app/item_types.py:447 app/item_types.py:509
+#: app/item_types.py:525 app/item_types.py:585 app/item_types.py:600
+#: app/item_types.py:656 app/item_types.py:705
 msgid "Location"
 msgstr ""
 
-#: app/item_types.py:178 app/item_types.py:427 app/item_types.py:504
+#: app/item_types.py:180 app/item_types.py:432 app/item_types.py:510
 msgid "Call Number"
 msgstr ""
 
-#: app/item_types.py:185
+#: app/item_types.py:187
 msgctxt "tab-book"
 msgid "Holdings"
 msgstr ""
 
-#: app/item_types.py:192 app/item_types.py:277 app/item_types.py:366
-#: app/item_types.py:441 app/item_types.py:518 app/item_types.py:592
+#: app/item_types.py:194 app/item_types.py:280 app/item_types.py:370
+#: app/item_types.py:446 app/item_types.py:524 app/item_types.py:599
 msgid "Barcode"
 msgstr ""
 
-#: app/item_types.py:194 app/item_types.py:211
+#: app/item_types.py:196 app/item_types.py:213
 msgid "Originality"
 msgstr ""
 
-#: app/item_types.py:195 app/item_types.py:212
+#: app/item_types.py:197 app/item_types.py:214
 msgid "Condition"
 msgstr ""
 
-#: app/item_types.py:196 app/item_types.py:279 app/item_types.py:368
-#: app/item_types.py:443 app/item_types.py:520 app/item_types.py:594
+#: app/item_types.py:198 app/item_types.py:282 app/item_types.py:372
+#: app/item_types.py:448 app/item_types.py:526 app/item_types.py:601
 msgid "Status"
 msgstr ""
 
-#: app/item_types.py:197 app/item_types.py:280 app/item_types.py:369
-#: app/item_types.py:444 app/item_types.py:521 app/item_types.py:595
-#: app/item_types.py:688
+#: app/item_types.py:199 app/item_types.py:283 app/item_types.py:373
+#: app/item_types.py:449 app/item_types.py:527 app/item_types.py:602
+#: app/item_types.py:695
 msgid "Notes"
 msgstr ""
 
-#: app/item_types.py:205
+#: app/item_types.py:207
 msgctxt "tab-book"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:209 app/item_types.py:456 app/item_types.py:535
+#: app/item_types.py:211 app/item_types.py:461 app/item_types.py:541
 msgid "LC Control Number"
 msgstr ""
 
-#: app/item_types.py:210
+#: app/item_types.py:212
 msgid "Dewey Class Number"
 msgstr ""
 
-#: app/item_types.py:213 app/item_types.py:295 app/item_types.py:383
-#: app/item_types.py:460 app/item_types.py:537 app/item_types.py:610
-#: app/item_types.py:707
+#: app/item_types.py:215 app/item_types.py:298 app/item_types.py:387
+#: app/item_types.py:465 app/item_types.py:543 app/item_types.py:617
+#: app/item_types.py:714
 msgid "Accession Number"
 msgstr ""
 
-#: app/item_types.py:214
+#: app/item_types.py:216
 msgid "Origin"
 msgstr ""
 
-#: app/item_types.py:215
+#: app/item_types.py:217
 msgid "Reform Date"
 msgstr ""
 
-#: app/item_types.py:216
+#: app/item_types.py:218
 msgid "Purchase Date"
 msgstr ""
 
-#: app/item_types.py:217 app/item_types.py:293 app/item_types.py:381
-#: app/item_types.py:457 app/item_types.py:533 app/item_types.py:608
+#: app/item_types.py:219 app/item_types.py:296 app/item_types.py:385
+#: app/item_types.py:462 app/item_types.py:539 app/item_types.py:615
 msgid "Price"
 msgstr ""
 
-#: app/item_types.py:218 app/item_types.py:294 app/item_types.py:382
-#: app/item_types.py:458 app/item_types.py:534 app/item_types.py:609
+#: app/item_types.py:220 app/item_types.py:297 app/item_types.py:386
+#: app/item_types.py:463 app/item_types.py:540 app/item_types.py:616
 msgid "Monetary Units"
 msgstr ""
 
-#: app/item_types.py:219 app/item_types.py:296 app/item_types.py:384
-#: app/item_types.py:461 app/item_types.py:538 app/item_types.py:611
+#: app/item_types.py:221 app/item_types.py:299 app/item_types.py:388
+#: app/item_types.py:466 app/item_types.py:544 app/item_types.py:618
 msgid "Keywords"
 msgstr ""
 
-#: app/item_types.py:234
+#: app/item_types.py:236
 msgctxt "item-type"
 msgid "DVD"
 msgstr ""
 
-#: app/item_types.py:235
+#: app/item_types.py:237
 msgctxt "item-type"
 msgid "DVDs"
 msgstr ""
 
-#: app/item_types.py:240 app/item_types.py:292 app/item_types.py:559
-#: app/item_types.py:607
+#: app/item_types.py:243 app/item_types.py:295 app/item_types.py:566
+#: app/item_types.py:614
 msgid "UPC"
 msgstr ""
 
-#: app/item_types.py:246
+#: app/item_types.py:249
 msgctxt "tab-dvd"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:251 app/item_types.py:343
+#: app/item_types.py:254 app/item_types.py:347
 msgid "Format"
 msgstr ""
 
-#: app/item_types.py:252
+#: app/item_types.py:255
 msgid "Studio"
 msgstr ""
 
-#: app/item_types.py:253 app/item_types.py:345 app/item_types.py:574
+#: app/item_types.py:256 app/item_types.py:349 app/item_types.py:581
 msgid "Release Date"
 msgstr ""
 
-#: app/item_types.py:254 app/item_types.py:346
+#: app/item_types.py:257 app/item_types.py:350
 msgid "Number of Discs"
 msgstr ""
 
-#: app/item_types.py:255 app/item_types.py:347
+#: app/item_types.py:258 app/item_types.py:351
 msgid "Runtime"
 msgstr ""
 
-#: app/item_types.py:259
+#: app/item_types.py:262
 msgid "Rating"
 msgstr ""
 
-#: app/item_types.py:260
+#: app/item_types.py:263
 msgid "Region"
 msgstr ""
 
-#: app/item_types.py:261
+#: app/item_types.py:264
 msgid "Aspect Ratio"
 msgstr ""
 
-#: app/item_types.py:262
+#: app/item_types.py:265
 msgid "Director"
 msgstr ""
 
-#: app/item_types.py:263
+#: app/item_types.py:266
 msgid "Actors"
 msgstr ""
 
-#: app/item_types.py:270
+#: app/item_types.py:273
 msgctxt "tab-dvd"
 msgid "Holdings"
 msgstr ""
 
-#: app/item_types.py:288
+#: app/item_types.py:291
 msgctxt "tab-dvd"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:311
+#: app/item_types.py:314
 msgctxt "item-type"
 msgid "Music CD"
 msgstr ""
 
-#: app/item_types.py:312
+#: app/item_types.py:315
 msgctxt "item-type"
 msgid "Music CDs"
 msgstr ""
 
-#: app/item_types.py:317 app/item_types.py:350
+#: app/item_types.py:321 app/item_types.py:354
 msgid "Catalogue Number"
 msgstr ""
 
-#: app/item_types.py:323
+#: app/item_types.py:327
 msgctxt "tab-cd"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:327
+#: app/item_types.py:331
 msgid "Track Listing"
 msgstr ""
 
-#: app/item_types.py:332
+#: app/item_types.py:336
 msgid "Title"
 msgstr ""
 
-#: app/item_types.py:333
+#: app/item_types.py:337
 msgid "Length"
 msgstr ""
 
-#: app/item_types.py:334
+#: app/item_types.py:338
 msgid "Composer"
 msgstr ""
 
-#: app/item_types.py:338
+#: app/item_types.py:342
 msgid "Disc"
 msgstr ""
 
-#: app/item_types.py:342
+#: app/item_types.py:346
 msgid "Artist"
 msgstr ""
 
-#: app/item_types.py:344
+#: app/item_types.py:348
 msgid "Recording Label"
 msgstr ""
 
-#: app/item_types.py:352
+#: app/item_types.py:356
 msgid "Audio"
 msgstr ""
 
-#: app/item_types.py:359
+#: app/item_types.py:363
 msgctxt "tab-cd"
 msgid "Holdings"
 msgstr ""
 
-#: app/item_types.py:377
+#: app/item_types.py:381
 msgctxt "tab-cd"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:399
+#: app/item_types.py:403
 msgctxt "item-type"
 msgid "Journal"
 msgstr ""
 
-#: app/item_types.py:400
+#: app/item_types.py:404
 msgctxt "item-type"
 msgid "Journals"
 msgstr ""
 
-#: app/item_types.py:405 app/item_types.py:425 app/item_types.py:482
-#: app/item_types.py:502
+#: app/item_types.py:410 app/item_types.py:430 app/item_types.py:488
+#: app/item_types.py:508
 msgid "ISSN"
 msgstr ""
 
-#: app/item_types.py:412
+#: app/item_types.py:417
 msgctxt "tab-journal"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:420 app/item_types.py:497
+#: app/item_types.py:425 app/item_types.py:503
 msgid "Issue Number"
 msgstr ""
 
-#: app/item_types.py:421 app/item_types.py:498
+#: app/item_types.py:426 app/item_types.py:504
 msgid "Volume"
 msgstr ""
 
-#: app/item_types.py:422 app/item_types.py:499
+#: app/item_types.py:427 app/item_types.py:505
 msgid "Issue"
 msgstr ""
 
-#: app/item_types.py:434
+#: app/item_types.py:439
 msgctxt "tab-journal"
 msgid "Holdings"
 msgstr ""
 
-#: app/item_types.py:452
+#: app/item_types.py:457
 msgctxt "tab-journal"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:459 app/item_types.py:536
+#: app/item_types.py:464 app/item_types.py:542
 msgid "Dewey Number"
 msgstr ""
 
-#: app/item_types.py:476
+#: app/item_types.py:481
 msgctxt "item-type"
 msgid "Magazine"
 msgstr ""
 
-#: app/item_types.py:477
+#: app/item_types.py:482
 msgctxt "item-type"
 msgid "Magazines"
 msgstr ""
 
-#: app/item_types.py:489
+#: app/item_types.py:495
 msgctxt "tab-magazine"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:511
+#: app/item_types.py:517
 msgctxt "tab-magazine"
 msgid "Holdings"
 msgstr ""
 
-#: app/item_types.py:529
+#: app/item_types.py:535
 msgctxt "tab-magazine"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:553
+#: app/item_types.py:559
 msgctxt "item-type"
 msgid "Video Game"
 msgstr ""
 
-#: app/item_types.py:554
+#: app/item_types.py:560
 msgctxt "item-type"
 msgid "Video Games"
 msgstr ""
 
-#: app/item_types.py:565
+#: app/item_types.py:572
 msgctxt "tab-videogame"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:570
+#: app/item_types.py:577
 msgid "Game Rating"
 msgstr ""
 
-#: app/item_types.py:571
+#: app/item_types.py:578
 msgid "Platform"
 msgstr ""
 
-#: app/item_types.py:572
+#: app/item_types.py:579
 msgid "Mode"
 msgstr ""
 
-#: app/item_types.py:576
+#: app/item_types.py:583
 msgid "Genres"
 msgstr ""
 
-#: app/item_types.py:585
+#: app/item_types.py:592
 msgctxt "tab-videogame"
 msgid "Holdings"
 msgstr ""
 
-#: app/item_types.py:603
+#: app/item_types.py:610
 msgctxt "tab-videogame"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:626 app/item_types.py:627
+#: app/item_types.py:633 app/item_types.py:634
 msgctxt "item-type"
 msgid "Grey Literature"
 msgstr ""
 
-#: app/item_types.py:632 app/item_types.py:646
+#: app/item_types.py:639 app/item_types.py:653
 msgid "Document ID"
 msgstr ""
 
-#: app/item_types.py:639
+#: app/item_types.py:646
 msgctxt "tab-greyliterature"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:644
+#: app/item_types.py:651
 msgid "Clients"
 msgstr ""
 
-#: app/item_types.py:645
+#: app/item_types.py:652
 msgid "Document Date"
 msgstr ""
 
-#: app/item_types.py:647
+#: app/item_types.py:654
 msgid "Document Type"
 msgstr ""
 
-#: app/item_types.py:648
+#: app/item_types.py:655
 msgid "Job Number"
 msgstr ""
 
-#: app/item_types.py:657
+#: app/item_types.py:664
 msgctxt "tab-greyliterature"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:661
+#: app/item_types.py:668
 msgid "Document code A"
 msgstr ""
 
-#: app/item_types.py:662
+#: app/item_types.py:669
 msgid "Document code B"
 msgstr ""
 
-#: app/item_types.py:663
+#: app/item_types.py:670
 msgid "Document Status"
 msgstr ""
 
-#: app/item_types.py:670
+#: app/item_types.py:677
 msgctxt "tab-greyliterature"
 msgid "Notes"
 msgstr ""
 
-#: app/item_types.py:680
+#: app/item_types.py:687
 msgctxt "item-type"
 msgid "Photograph Collection"
 msgstr ""
 
-#: app/item_types.py:681
+#: app/item_types.py:688
 msgctxt "item-type"
 msgid "Photograph Collections"
 msgstr ""
 
-#: app/item_types.py:685 app/item_types.py:697
+#: app/item_types.py:692 app/item_types.py:704
 msgid "ID"
 msgstr ""
 
-#: app/item_types.py:688 app/item_types.py:694
+#: app/item_types.py:695 app/item_types.py:701
 msgid "About"
 msgstr ""
 
-#: app/item_types.py:692
+#: app/item_types.py:699
 msgctxt "tab-photograph"
 msgid "Main"
 msgstr ""
 
-#: app/item_types.py:706
+#: app/item_types.py:713
 msgctxt "tab-photograph"
 msgid "Details"
 msgstr ""
 
-#: app/item_types.py:711
+#: app/item_types.py:718
 msgctxt "tab-photograph"
 msgid "Notes"
 msgstr ""
 
-#: app/item_types.py:773
+#: app/item_types.py:780
 msgctxt "tab-default"
 msgid "Main"
 msgstr ""
 
-#: app/templates/_components.html:10
+#: app/templates/_components.html:11
 #, python-format
 msgid "Issue %(num)s"
 msgstr ""
 
-#: app/templates/_components.html:11
+#: app/templates/_components.html:12
 #, python-format
 msgid "Vol. %(vol)s no. %(iss)s"
 msgstr ""
 
-#: app/templates/_components.html:22
+#: app/templates/_components.html:24
 msgid "Recently added:"
 msgstr ""
 
-#: app/templates/_components.html:22
+#: app/templates/_components.html:24
 msgid "Browse all"
 msgstr ""
 
-#: app/templates/_components.html:32
+#: app/templates/_components.html:34
 msgid "Previous"
 msgstr ""
 
-#: app/templates/_components.html:34
+#: app/templates/_components.html:36
 #, python-format
 msgid "Page %(page)s of %(pages)s"
 msgstr ""
 
-#: app/templates/_components.html:36
+#: app/templates/_components.html:38
 msgid "Next"
 msgstr ""
 
@@ -576,12 +576,12 @@ msgid "Search"
 msgstr ""
 
 #: app/templates/base.html:24 app/templates/base.html:26
-#: app/templates/index.html:7 app/templates/search.html:8
+#: app/templates/index.html:7 app/templates/search.html:9
 msgctxt "aria-label"
 msgid "Search"
 msgstr ""
 
-#: app/templates/base.html:34 app/templates/browse.html:20
+#: app/templates/base.html:34 app/templates/browse.html:21
 #: app/templates/series.html:20
 msgid "Apply"
 msgstr ""
@@ -610,29 +610,47 @@ msgstr ""
 msgid "Newest first"
 msgstr ""
 
-#: app/templates/browse.html:25 app/templates/location.html:3
+#: app/templates/browse.html:26 app/templates/search.html:29
+#, python-format
+msgid "Category: %(name)s"
+msgstr ""
+
+#: app/templates/browse.html:27 app/templates/search.html:30
+msgid "Clear category filter"
+msgstr ""
+
+#: app/templates/browse.html:28 app/templates/search.html:31
+#, python-format
+msgid "Genre: %(name)s"
+msgstr ""
+
+#: app/templates/browse.html:29 app/templates/search.html:32
+msgid "Clear genre filter"
+msgstr ""
+
+#: app/templates/browse.html:34 app/templates/location.html:3
 #: app/templates/location.html:5
 msgid "Unknown location"
 msgstr ""
 
-#: app/templates/browse.html:25 app/templates/location.html:3
+#: app/templates/browse.html:34 app/templates/location.html:3
 #: app/templates/location.html:5
 #, python-format
 msgid "Location: %(name)s"
 msgstr ""
 
-#: app/templates/browse.html:26
+#: app/templates/browse.html:35
 msgid "Clear filter"
 msgstr ""
 
-#: app/templates/browse.html:31
+#: app/templates/browse.html:40
 #, python-format
 msgid "%(count)s series"
 msgid_plural "%(count)s series"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/templates/browse.html:33 app/templates/series.html:7
+#: app/templates/browse.html:42 app/templates/series.html:7
 #, python-format
 msgid "%(count)s item"
 msgid_plural "%(count)s items"
@@ -651,16 +669,16 @@ msgstr ""
 msgid "Title, author, ISBN, ISSN..."
 msgstr ""
 
-#: app/templates/index.html:8 app/templates/search.html:12
+#: app/templates/index.html:8 app/templates/search.html:13
 msgctxt "aria-label"
 msgid "Item type"
 msgstr ""
 
-#: app/templates/index.html:10 app/templates/search.html:14
+#: app/templates/index.html:10 app/templates/search.html:15
 msgid "All types"
 msgstr ""
 
-#: app/templates/index.html:13 app/templates/search.html:9
+#: app/templates/index.html:13 app/templates/search.html:10
 msgctxt "button"
 msgid "Search"
 msgstr ""
@@ -725,20 +743,20 @@ msgstr ""
 msgid "Search: %(query)s"
 msgstr ""
 
-#: app/templates/search.html:17
+#: app/templates/search.html:18
 msgctxt "aria-label"
 msgid "Location"
 msgstr ""
 
-#: app/templates/search.html:19
+#: app/templates/search.html:20
 msgid "All locations"
 msgstr ""
 
-#: app/templates/search.html:22
+#: app/templates/search.html:23
 msgid "Unknown"
 msgstr ""
 
-#: app/templates/search.html:28
+#: app/templates/search.html:37
 #, python-format
 msgid "%(count)s result"
 msgid_plural "%(count)s results"

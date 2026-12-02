@@ -21,10 +21,18 @@
   <button type="submit">{{ _('Apply') }}</button>
 </form>
 {% endif %}
+{% for key, values in facet_filters.items() %}
+<p class="filter">
+  {% if key == 'category' %}{% trans name=values|join(', ') %}Category: {{ name }}{% endtrans %}
+  <a href="{{ base }}{{ facet_clear_urls[key] }}">{{ _('Clear category filter') }}</a>
+  {% else %}{% trans name=values|join(', ') %}Genre: {{ name }}{% endtrans %}
+  <a href="{{ base }}{{ facet_clear_urls[key] }}">{{ _('Clear genre filter') }}</a>{% endif %}
+</p>
+{% endfor %}
 {% if location %}
 <p class="filter">
   {% if location == 'UNKNOWN' %}{{ _('Unknown location') }}{% else %}{% trans name=location %}Location: {{ name }}{% endtrans %}{% endif %}
-  <a href="{{ base }}/browse/{{ spec.key }}">{{ _('Clear filter') }}</a>
+  <a href="{{ base }}{{ location_clear_url }}">{{ _('Clear filter') }}</a>
 </p>
 {% endif %}
 <p class="count">

@@ -24,6 +24,14 @@
     </select>
   </div>
 </form>
+{% for key, values in facet_filters.items() %}
+<p class="filter">
+  {% if key == 'category' %}{% trans name=values|join(', ') %}Category: {{ name }}{% endtrans %}
+  <a href="{{ base }}{{ facet_clear_urls[key] }}">{{ _('Clear category filter') }}</a>
+  {% else %}{% trans name=values|join(', ') %}Genre: {{ name }}{% endtrans %}
+  <a href="{{ base }}{{ facet_clear_urls[key] }}">{{ _('Clear genre filter') }}</a>{% endif %}
+</p>
+{% endfor %}
 {% if result is not none %}
 <p class="count">
   {% trans count=result.total %}{{ count }} result{% pluralize %}{{ count }} results{% endtrans %}

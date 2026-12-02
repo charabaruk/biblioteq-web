@@ -48,6 +48,23 @@ def _facet_query(filters: dict[str, list[str]]) -> list[tuple[str, str]]:
     return [(key, value) for key, values in filters.items() for value in values]
 
 
+def _query_url(path: str, params: list[tuple[str, str]]) -> str:
+    return f"{path}?{urlencode(params)}" if params else path
+
+
+def _facet_clear_urls(
+    path: str, filters: dict[str, list[str]], preserved_params: list[tuple[str, str]]
+) -> dict[str, str]:
+    return {
+        key: _query_url(
+            path,
+            preserved_params
+            + _facet_query({other: values for other, values in filters.items() if other != key}),
+        )
+        for key in filters
+    }
+
+
 def _local_redirect_target(target: str, root_path: str) -> str:
     parsed = urlsplit(target)
     if (
@@ -155,6 +172,7 @@ def search(
         + ([("type", type)] if type else [])
         + ([("location", location)] if location else [])
     )
+    facet_clear_urls = _facet_clear_urls("/search", filters, params)
     result = None
     pager = None
     if q is not None or filters:
@@ -179,6 +197,7 @@ def search(
             "selected_type": type,
             "location": location,
             "facet_filters": filters,
+            "facet_clear_urls": facet_clear_urls,
             "locations": repository.location_options(conn, catalog),
             "result": result,
             "pager": pager,
@@ -220,6 +239,16 @@ def browse(
     if location:
         pager_params.append(("location", location))
     pager_params.extend(_facet_query(filters))
+    browse_path = f"/browse/{spec.key}"
+    facet_clear_urls = _facet_clear_urls(
+        browse_path,
+        filters,
+        ([("sort", sort)] if spec.issue else []) + ([("location", location)] if location else []),
+    )
+    location_clear_url = _query_url(
+        browse_path,
+        ([("sort", sort)] if spec.issue else []) + _facet_query(filters),
+    )
     return templates.TemplateResponse(
         request,
         "browse.html",
@@ -228,6 +257,8 @@ def browse(
             "spec": spec,
             "location": location,
             "facet_filters": filters,
+            "facet_clear_urls": facet_clear_urls,
+            "location_clear_url": location_clear_url,
             "sort_direction": sort,
             "result": result,
             "pager": f"/browse/{spec.key}?" + urlencode(pager_params),
@@ -258,6 +289,7 @@ def browse_series(
             "types": catalog.types.values(),
             "spec": spec,
             "result": result,
+            "facet_filters": {},
             "series_view": True,
             "pager": f"/browse/{spec.key}/by-series?",
         },
