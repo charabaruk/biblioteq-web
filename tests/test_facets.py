@@ -110,3 +110,88 @@ def test_type_can_declare_both_facets(facet_catalog):
     both = replace(book, facet_columns=(*book.facet_columns, ("genre", "genre")))
     assert FACETS["category"].column(both) == "category"
     assert FACETS["genre"].column(both) == "genre"
+
+
+@pytest.mark.parametrize("natural", [None, "integer"])
+def test_facet_filters_match_live_whole_values_before_pagination(facet_catalog, natural):
+    conn, catalog = facet_catalog
+    conn.execute(
+        text("INSERT INTO book (myoid, title, category) VALUES (:id, :title, :category)"),
+        [
+            {"id": 2, "title": "Vol 10", "category": "History\nScience Fiction"},
+            {"id": 3, "title": "Vol 2", "category": "history\nscience fiction\nN/A"},
+            {"id": 4, "title": "Vol 1", "category": "History\nScience"},
+        ],
+    )
+    conn.commit()
+    filters = {"category": [" HISTORY ", "science fiction"]}
+    first = repository.search(conn, catalog, "", [], 1, 1, natural, facet_filters=filters)
+    last = repository.search(conn, catalog, "", [], 99, 1, natural, facet_filters=filters)
+    assert first.total == last.total == 2
+    assert last.page == 2
+    assert [first.items[0]["title"], last.items[0]["title"]] == (
+        ["Vol 2", "Vol 10"] if natural else ["Vol 10", "Vol 2"]
+    )
+    assert (
+        repository.search(
+            conn, catalog, "", [], 1, 10, natural, facet_filters={"category": ["strasse"]}
+        ).total
+        == 2
+    )
+    assert (
+        repository.search(
+            conn, catalog, "", [], 1, 10, natural, facet_filters={"category": ["N/A"]}
+        ).total
+        == 0
+    )
+    assert (
+        repository.search(
+            conn, catalog, "Vol", [], 1, 10, natural, facet_filters={"category": ["Science"]}
+        ).total
+        == 1
+    )
+
+
+def test_distinct_facets_require_every_value_and_supported_column(facet_catalog):
+    conn, catalog = facet_catalog
+    conn.execute(text("ALTER TABLE book ADD COLUMN genre TEXT"))
+    conn.execute(text("UPDATE book SET genre = 'Adventure'"))
+    conn.commit()
+    catalog = repository.load_catalog(conn, "public")
+    book = catalog.types["book"]
+    book = replace(book, facet_columns=(*book.facet_columns, ("genre", "genre")))
+    catalog = replace(catalog, types={**catalog.types, "book": book})
+    result = repository.search(
+        conn,
+        catalog,
+        "",
+        [],
+        1,
+        10,
+        facet_filters={"category": ["history", "STRASSE"], "genre": ["adventure"]},
+    )
+    assert [(item["type"], item["title"]) for item in result.items] == [("book", "A")]
+    assert (
+        repository.search(
+            conn, catalog, "", ["videogame"], 1, 10, facet_filters={"category": ["history"]}
+        ).total
+        == 0
+    )
+
+
+def test_facet_filter_does_not_depend_on_cached_term_sets(facet_catalog, facet_cache):
+    conn, catalog = facet_catalog
+    facet_service.terms(conn, catalog, facet_cache, "category")
+    conn.execute(text("UPDATE book SET category = 'New term'"))
+    conn.commit()
+    assert "New term" not in facet_service.terms(conn, catalog, facet_cache, "category")
+    result = repository.search(
+        conn, catalog, "", ["book"], 1, 10, facet_filters={"category": ["new term"]}
+    )
+    assert result.total == 1
+
+
+def test_unknown_facet_is_rejected(facet_catalog):
+    conn, catalog = facet_catalog
+    with pytest.raises(ValueError, match="Unknown facet"):
+        repository.search(conn, catalog, "", [], 1, 10, facet_filters={"invalid": ["term"]})

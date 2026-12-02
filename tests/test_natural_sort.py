@@ -108,6 +108,40 @@ def test_periodical_pagination_follows_issue_order(conn_and_catalog):
     assert [item["id"] for item in second.items] == [11, 12, 10]
 
 
+@pytest.mark.parametrize("natural", [None, "integer"])
+@pytest.mark.parametrize(("direction", "expected"), [("asc", [14, 11]), ("desc", [11, 14])])
+def test_filtered_periodicals_keep_issue_order(conn_and_catalog, natural, direction, expected):
+    conn, _ = conn_and_catalog
+    conn.execute(text("ALTER TABLE journal ADD COLUMN category TEXT"))
+    conn.execute(text("UPDATE journal SET category = 'History' WHERE myoid IN (11, 14)"))
+    conn.commit()
+    catalog = repository.load_catalog(conn, "public")
+    first = repository.search(
+        conn,
+        catalog,
+        "",
+        ["journal"],
+        1,
+        1,
+        natural,
+        issue_direction=direction,
+        facet_filters={"category": ["history"]},
+    )
+    second = repository.search(
+        conn,
+        catalog,
+        "",
+        ["journal"],
+        2,
+        1,
+        natural,
+        issue_direction=direction,
+        facet_filters={"category": ["history"]},
+    )
+    assert first.total == second.total == 2
+    assert [first.items[0]["id"], second.items[0]["id"]] == expected
+
+
 @pytest.mark.parametrize("type_key", ["journal", "magazine"])
 @pytest.mark.parametrize("natural", [None, "integer"])
 def test_periodical_series_group_before_pagination(conn_and_catalog, type_key, natural):
