@@ -91,6 +91,24 @@ def test_cached_terms_are_canonical_and_scoped(facet_catalog, facet_cache):
     assert "New" not in facet_service.terms(conn, catalog, facet_cache, "category")
 
 
+def test_facet_terms_refresh_after_cache_freshness(facet_catalog):
+    conn, catalog = facet_catalog
+    clock = [100.0]
+    cache = Cache(
+        LocalCacheBackend(1024 * 1024),
+        namespace="test",
+        freshness_seconds=60,
+        max_stale_seconds=120,
+        wait_timeout_seconds=1,
+        clock=lambda: clock[0],
+    )
+    facet_service.terms(conn, catalog, cache, "category", "book")
+    conn.execute(text("UPDATE book SET category = 'New term'"))
+    conn.commit()
+    clock[0] += 61
+    assert facet_service.terms(conn, catalog, cache, "category", "book") == ["New term"]
+
+
 def test_term_discovery_rejects_unknown_or_ineligible_scope(facet_catalog, facet_cache):
     conn, catalog = facet_catalog
     with pytest.raises(ValueError):
@@ -272,6 +290,20 @@ def test_search_filters_support_special_characters_and_blank_values(facet_client
 
 def test_search_enforces_facet_value_length(facet_client):
     assert facet_client.get("/search", params={"category": "x" * 501}).status_code == 422
+
+
+@pytest.mark.parametrize("path", ["/search", "/browse/videogame"])
+def test_genre_filter_matches_video_games(facet_client, path):
+    response = facet_client.get(path, params={"genre": "history"})
+    assert response.status_code == 200
+    assert 'data-type="videogame"' in response.text
+    assert 'data-type="book"' not in response.text
+
+
+def test_search_requires_both_distinct_facets(facet_client):
+    response = facet_client.get("/search", params={"category": "history", "genre": "history"})
+    assert response.status_code == 200
+    assert "0 results" in response.text
 
 
 def test_browse_filters_and_pagination_preserve_repeated_values(facet_client, facet_catalog):

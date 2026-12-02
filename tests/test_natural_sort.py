@@ -142,6 +142,27 @@ def test_filtered_periodicals_keep_issue_order(conn_and_catalog, natural, direct
     assert [first.items[0]["id"], second.items[0]["id"]] == expected
 
 
+@pytest.mark.parametrize(("direction", "expected"), [("asc", [14, 13]), ("desc", [13, 14])])
+def test_filtered_periodicals_preserve_database_null_order(conn_and_catalog, direction, expected):
+    conn, _ = conn_and_catalog
+    conn.execute(text("ALTER TABLE journal ADD COLUMN category TEXT"))
+    conn.execute(text("UPDATE journal SET category = 'History' WHERE myoid IN (13, 14)"))
+    conn.execute(text("UPDATE journal SET pdate = NULL WHERE myoid = 14"))
+    conn.commit()
+    catalog = repository.load_catalog(conn, "public")
+    page = repository.search(
+        conn,
+        catalog,
+        "",
+        ["journal"],
+        1,
+        10,
+        issue_direction=direction,
+        facet_filters={"category": ["history"]},
+    )
+    assert [item["id"] for item in page.items] == expected
+
+
 @pytest.mark.parametrize("type_key", ["journal", "magazine"])
 @pytest.mark.parametrize("natural", [None, "integer"])
 def test_periodical_series_group_before_pagination(conn_and_catalog, type_key, natural):
