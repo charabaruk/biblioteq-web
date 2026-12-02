@@ -1013,6 +1013,58 @@ def browse_periodical_series(
     return Page(items, total, page, page_size)
 
 
+def browse_book_series(
+    conn: Connection, spec: ItemType, page: int, page_size: int, natural: str | None = None
+) -> Page:
+    """List normalized book series using the newest member as each card's representative."""
+    if not spec.series:
+        return Page([], 0, 1, page_size)
+
+    series_column, _ = spec.series
+    rows = (
+        conn.execute(
+            text(
+                f"SELECT {quote(spec.pk)} AS id, {_text(series_column)} AS series_title "
+                f"FROM {quote(spec.table)} WHERE {quote(series_column)} IS NOT NULL"
+            )
+        )
+        .mappings()
+        .all()
+    )
+    groups: dict[str, int] = {}
+    for row in rows:
+        for title in normalize_series_titles(row["series_title"]):
+            groups[title] = max(groups.get(title, row["id"]), row["id"])
+
+    title_key = title_sort_key(natural) if natural else lambda title: title.casefold()
+    ordered = sorted(groups.items(), key=lambda group: (title_key(group[0]), group[0]))
+    total = len(ordered)
+    page = max(1, min(page, max(1, -(-total // page_size))))
+    window = ordered[(page - 1) * page_size : page * page_size]
+    cards = {}
+    if window:
+        ids = [item_id for _, item_id in window]
+        marks = ", ".join(f":i{index}" for index in range(len(ids)))
+        found = conn.execute(
+            text(f"{_select_sql(spec, 0)} WHERE {quote(spec.pk)} IN ({marks})"),
+            {f"i{index}": item_id for index, item_id in enumerate(ids)},
+        ).mappings()
+        cards = {row["id"]: _card(row) for row in found}
+    conn.rollback()
+
+    items = []
+    for title, item_id in window:
+        if item_id not in cards:
+            continue
+        card = cards[item_id]
+        card["title"] = title
+        card["creator"] = None
+        card["identifier"] = None
+        card["series_url"] = series_title_url(spec, title)
+        items.append(card)
+    return Page(items, total, page, page_size)
+
+
 def _periodical_get_series(
     conn: Connection,
     catalog: Catalog,

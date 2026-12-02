@@ -346,6 +346,105 @@ def test_book_series_breaks_volume_and_title_ties_by_primary_key(conn_and_catalo
     assert [item["id"] for item in result.items.items] == [129, 130]
 
 
+@pytest.mark.parametrize("natural", [None, "integer"])
+def test_book_series_browse_groups_normalised_titles_before_pagination(
+    conn_and_catalog, natural
+):
+    conn, catalog = conn_and_catalog
+    conn.execute(text("DELETE FROM book"))
+    conn.execute(
+        text(
+            "INSERT INTO book (myoid, title, author, isbn13, series_title, "
+            "volume_number, quantity, front_cover) "
+            "VALUES (:id, :title, :author, :identifier, :series, :volume, 1, :cover)"
+        ),
+        [
+            {
+                "id": 200,
+                "title": "Old Shared",
+                "author": "Old Author",
+                "identifier": "OLD",
+                "series": " Shared  Series \n Series 10",
+                "volume": "1",
+                "cover": b"old",
+            },
+            {
+                "id": 201,
+                "title": "New Shared",
+                "author": "New Author",
+                "identifier": "NEW",
+                "series": "Shared Series",
+                "volume": "2",
+                "cover": None,
+            },
+            {
+                "id": 202,
+                "title": "Series Two",
+                "author": "Two Author",
+                "identifier": "TWO",
+                "series": "Series 2",
+                "volume": "2",
+                "cover": b"two",
+            },
+            {
+                "id": 203,
+                "title": "Different Case",
+                "author": "Case Author",
+                "identifier": "CASE",
+                "series": "series 2",
+                "volume": "1",
+                "cover": b"case",
+            },
+            {
+                "id": 204,
+                "title": "Blank",
+                "author": None,
+                "identifier": None,
+                "series": " \n ",
+                "volume": None,
+                "cover": b"blank",
+            },
+            {
+                "id": 205,
+                "title": "Null",
+                "author": None,
+                "identifier": None,
+                "series": None,
+                "volume": None,
+                "cover": b"null",
+            },
+        ],
+    )
+    conn.commit()
+
+    first = repository.browse_book_series(conn, catalog.types["book"], 1, 2, natural)
+    second = repository.browse_book_series(conn, catalog.types["book"], 2, 2, natural)
+
+    expected = (
+        ["Series 10", "Series 2", "series 2", "Shared Series"]
+        if natural is None
+        else ["Series 2", "series 2", "Series 10", "Shared Series"]
+    )
+    assert first.total == second.total == 4
+    assert [item["title"] for item in first.items + second.items] == expected
+    expected_ids = [200, 202, 203, 201] if natural is None else [202, 203, 200, 201]
+    assert [item["id"] for item in first.items + second.items] == expected_ids
+    assert first.items[0]["creator"] is None
+    assert first.items[0]["identifier"] is None
+    assert not second.items[1]["has_cover"]
+    assert second.items[1]["series_url"].endswith("/by-title/Shared%20Series")
+    assert repository.browse_book_series(
+        conn, catalog.types["book"], 99, 2, natural
+    ).page == 2
+
+
+def test_book_series_browse_requires_series_columns(conn_and_catalog):
+    conn, catalog = conn_and_catalog
+    spec = replace(catalog.types["book"], series=None)
+
+    assert repository.browse_book_series(conn, spec, 1, 10).items == []
+
+
 def test_periodical_series_breaks_issue_ties_by_primary_key(conn_and_catalog):
     conn, catalog = conn_and_catalog
     conn.execute(
