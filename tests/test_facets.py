@@ -662,6 +662,30 @@ def test_browse_rejects_unsupported_facets_but_ignores_blank_values(facet_client
     assert facet_client.get("/browse/book", params={"category": "x" * 501}).status_code == 422
 
 
+def test_browse_links_supported_facet_indexes_after_active_filters(facet_client):
+    response = facet_client.get(
+        "/library/browse/journal", params={"category": "History", "location": "Room"}
+    )
+    assert response.status_code == 200
+    assert response.text.index("Clear category filter") < response.text.index("browse-facets")
+    assert response.text.index("Clear filter") < response.text.index("browse-facets")
+    assert response.text.index("browse-facets") < response.text.index('class="count"')
+
+    page = _PageLinks()
+    page.feed(response.text)
+    links = set(zip(page.link_texts, page.links, strict=True))
+    assert ("Categories", "/library/terms/category/journal") in links
+    assert ("Genres", "/library/terms/genre/journal") not in links
+
+    response = facet_client.get("/library/browse/videogame")
+    assert response.status_code == 200
+    page = _PageLinks()
+    page.feed(response.text)
+    links = set(zip(page.link_texts, page.links, strict=True))
+    assert ("Genres", "/library/terms/genre/videogame") in links
+    assert ("Categories", "/library/terms/category/videogame") not in links
+
+
 def test_periodical_sort_form_preserves_facet_filters(facet_client, facet_catalog):
     conn, _ = facet_catalog
     conn.execute(

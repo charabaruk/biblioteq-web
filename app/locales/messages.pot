@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: biblioteq-web 0.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/charabaruk/biblioteq-web/issues\n"
-"POT-Creation-Date: 2026-12-01 22:27-0500\n"
+"POT-Creation-Date: 2026-12-01 22:57-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -93,8 +93,8 @@ msgid "Edition"
 msgstr ""
 
 #: app/item_types.py:173 app/item_types.py:259 app/item_types.py:352
-#: app/item_types.py:428 app/item_types.py:506 app/templates/terms.html:3
-#: app/templates/terms.html:5
+#: app/item_types.py:428 app/item_types.py:506 app/templates/browse.html:43
+#: app/templates/terms.html:3 app/templates/terms.html:5
 msgid "Categories"
 msgstr ""
 
@@ -432,7 +432,8 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
-#: app/item_types.py:583 app/templates/terms.html:3 app/templates/terms.html:5
+#: app/item_types.py:583 app/templates/browse.html:45
+#: app/templates/terms.html:3 app/templates/terms.html:5
 msgid "Genres"
 msgstr ""
 
@@ -644,14 +645,22 @@ msgstr ""
 msgid "Clear filter"
 msgstr ""
 
+#: app/templates/browse.html:39
+msgid "Browse terms"
+msgstr ""
+
 #: app/templates/browse.html:40
+msgid "Browse by"
+msgstr ""
+
+#: app/templates/browse.html:52
 #, python-format
 msgid "%(count)s series"
 msgid_plural "%(count)s series"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/templates/browse.html:42 app/templates/series.html:7
+#: app/templates/browse.html:54 app/templates/series.html:7
 #, python-format
 msgid "%(count)s item"
 msgid_plural "%(count)s items"

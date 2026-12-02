@@ -35,6 +35,18 @@
   <a href="{{ base }}{{ location_clear_url }}">{{ _('Clear filter') }}</a>
 </p>
 {% endif %}
+{% if spec.facet_columns %}
+<nav class="browse-facets" aria-label="{{ _('Browse terms') }}">
+  <span>{{ _('Browse by') }}:</span>
+  {% for facet_key, _column in spec.facet_columns %}
+    {% if facet_key == 'category' %}
+  <a href="{{ base }}/terms/category/{{ spec.key }}">{{ _('Categories') }}</a>
+    {% elif facet_key == 'genre' %}
+  <a href="{{ base }}/terms/genre/{{ spec.key }}">{{ _('Genres') }}</a>
+    {% endif %}
+  {% endfor %}
+</nav>
+{% endif %}
 <p class="count">
   {% if series_view %}
   {% trans count=result.total %}{{ count }} series{% pluralize %}{{ count }} series{% endtrans %}
