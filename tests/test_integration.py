@@ -314,6 +314,28 @@ def test_series_browse_uses_latest_issue_cover(client):
     assert 'src="/cover/journal/6"' not in response.text
 
 
+def test_series_browse_rejects_book_without_series_columns(client):
+    from dataclasses import replace
+
+    from app import deps
+
+    client.get("/")
+    catalog = deps._catalog
+    assert catalog is not None
+    original = catalog
+    deps._catalog = replace(
+        catalog,
+        types={
+            **catalog.types,
+            "book": replace(catalog.types["book"], series=None),
+        },
+    )
+    try:
+        assert client.get("/browse/book/by-series").status_code == 404
+    finally:
+        deps._catalog = original
+
+
 def test_series_browse_does_not_fall_back_to_older_cover(client, db_url):
     engine = create_engine(db_url)
     with engine.begin() as conn:

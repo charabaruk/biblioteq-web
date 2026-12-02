@@ -439,6 +439,57 @@ def test_book_series_browse_requires_series_columns(conn_and_catalog):
     spec = replace(catalog.types["book"], series=None)
 
     assert repository.browse_book_series(conn, spec, 1, 10).items == []
+    assert repository.get_series(conn, catalog, spec, "Missing", 1, 10) is None
+
+
+def test_book_series_browse_skips_representative_removed_before_card_fetch(conn_and_catalog):
+    conn, catalog = conn_and_catalog
+    conn.execute(
+        text(
+            "INSERT INTO book (myoid, title, series_title, quantity) "
+            "VALUES (140, 'Race Book', 'Race Series', 1)"
+        )
+    )
+    conn.commit()
+
+    def remove_selected_book(connection, cursor, statement, parameters, context, executemany):
+        if " IN (" in statement:
+            connection.exec_driver_sql("DELETE FROM book WHERE myoid = 140")
+
+    event.listen(conn, "before_cursor_execute", remove_selected_book)
+    try:
+        result = repository.browse_book_series(conn, catalog.types["book"], 1, 10)
+    finally:
+        event.remove(conn, "before_cursor_execute", remove_selected_book)
+
+    assert result.total == 1
+    assert result.items == []
+
+
+def test_book_series_skips_member_removed_before_card_fetch(conn_and_catalog):
+    conn, catalog = conn_and_catalog
+    conn.execute(
+        text(
+            "INSERT INTO book (myoid, title, series_title, quantity) "
+            "VALUES (141, 'Race Book', 'Race Detail Series', 1)"
+        )
+    )
+    conn.commit()
+
+    def remove_selected_book(connection, cursor, statement, parameters, context, executemany):
+        if " IN (" in statement:
+            connection.exec_driver_sql("DELETE FROM book WHERE myoid = 141")
+
+    event.listen(conn, "before_cursor_execute", remove_selected_book)
+    try:
+        result = repository.get_series(
+            conn, catalog, catalog.types["book"], "Race Detail Series", 1, 10
+        )
+    finally:
+        event.remove(conn, "before_cursor_execute", remove_selected_book)
+
+    assert result is not None
+    assert result.items.items == []
 
 
 def test_periodical_series_breaks_issue_ties_by_primary_key(conn_and_catalog):
