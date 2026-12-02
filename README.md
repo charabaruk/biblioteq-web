@@ -74,26 +74,29 @@ All settings are environment variables; see [.env.example](.env.example).
 | Path | Description |
 | --- | --- |
 | `/` | Search form and recently added items |
-| `/search?q=&type=&location=&category=&genre=&page=` | Search across item types, optionally filtered by location and facets |
-| `/browse/{type}?location=&category=&genre=&page=` | Browse one item type, optionally filtered by location and facets |
-| `/terms/{facet}?q=&page=` | Browse and search category or genre names across eligible item types |
-| `/terms/{facet}/{type}?q=&page=` | Browse and search category or genre names for one eligible type |
+| `/search?q=&type=&location=&category=&genre=&author=&artist=&director=&actor=&page=` | Search across item types, optionally filtered by location and facets |
+| `/browse/{type}?location=&category=&genre=&author=&artist=&director=&actor=&page=` | Browse one item type, optionally filtered by location and facets |
+| `/terms/{facet}?q=&page=` | Browse and search category, genre, author, artist, director or actor names across eligible item types |
+| `/terms/{facet}/{type}?q=&page=` | Browse and search category, genre, author, artist, director or actor names for one eligible type |
 | `/browse/{type}/by-series?page=` | Browse journal or magazine series by their newest issues |
 | `/location/{name}` | Recently added items at a location; `UNKNOWN` lists items with none |
 | `/item/{type}/{id}` | Item details and availability |
 | `/cover/{type}/{id}?side=front\|back` | Cover image from the database |
 | `/healthz`, `/readyz` | Liveness and database readiness |
 
-Search and type browsing accept repeated `category` and `genre` parameters, for
-example `/search?category=History&category=Science`. Every supplied value must
-match a whole, newline-delimited field value, ignoring case and surrounding
-whitespace. Facet-only searches do not require `q`. Search excludes types without
-the requested facet; browsing rejects filters unsupported by that type. Category
-and genre remain distinct. The terms indexes link each name to filtered global
-search or type browse results according to index scope. Item details link each
-category or genre to the corresponding filtered browse page by default; set
-`BIBLIOTEQ_FACET_LINK_TARGET=search` to target global search instead. Values
-longer than the 500-character filter limit are displayed without a link.
+Search and type browsing accept repeated `category`, `genre`, `author`, `artist`,
+`director` and `actor` parameters, for example
+`/search?category=History&category=Science`. Every supplied value must match a
+whole, newline-delimited field value, ignoring case and surrounding whitespace.
+Facet-only searches do not require `q`. Search excludes types without the
+requested facet; browsing rejects filters unsupported by that type. The facets
+remain distinct: authors are read from books and grey literature, artists from
+music CDs, and directors and actors from DVDs, one name per line. The terms
+indexes link each name to filtered global search or type browse results
+according to index scope. Item details link each name to the corresponding
+filtered browse page by default; set `BIBLIOTEQ_FACET_LINK_TARGET=search` to
+target global search instead. Values longer than the 500-character filter limit
+are displayed without a link.
 
 ## Production
 
