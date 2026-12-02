@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_components.html" import card, pagination with context %}
+{% from "_components.html" import card, facet_filter, pagination with context %}
 {% block title %}{% trans query=q %}Search: {{ query }}{% endtrans %} - {{ site_title }}{% endblock %}
 {% block content %}
 <h1>{{ _('Search the collection') }}</h1>
@@ -25,18 +25,7 @@
   </div>
 </form>
 {% for key, values in facet_filters.items() %}
-<p class="filter">
-  {% if key == 'category' %}{% trans name=values|join(', ') %}Category: {{ name }}{% endtrans %}
-  {% for value in values %}
-  <a href="{{ base }}{{ facet_value_clear_urls[key][value] }}">{% trans value=value %}Clear category filter for {{ value }}{% endtrans %}</a>
-  {% endfor %}
-  <a href="{{ base }}{{ facet_clear_urls[key] }}">{{ _('Clear all category filters') }}</a>
-  {% else %}{% trans name=values|join(', ') %}Genre: {{ name }}{% endtrans %}
-  {% for value in values %}
-  <a href="{{ base }}{{ facet_value_clear_urls[key][value] }}">{% trans value=value %}Clear genre filter for {{ value }}{% endtrans %}</a>
-  {% endfor %}
-  <a href="{{ base }}{{ facet_clear_urls[key] }}">{{ _('Clear all genre filters') }}</a>{% endif %}
-</p>
+{{ facet_filter(key, values, facet_clear_urls[key], facet_value_clear_urls[key]) }}
 {% endfor %}
 {% if result is not none %}
 <p class="count">

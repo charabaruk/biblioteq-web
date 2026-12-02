@@ -248,6 +248,8 @@ class _PageLinks(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
+        self.link_titles = []
+        self.link_aria_labels = []
         self.inputs = []
         self.link_texts = []
         self._link_text = None
@@ -256,6 +258,8 @@ class _PageLinks(HTMLParser):
         attrs = dict(attrs)
         if tag == "a" and "href" in attrs:
             self.links.append(attrs["href"])
+            self.link_titles.append(attrs.get("title", ""))
+            self.link_aria_labels.append(attrs.get("aria-label", ""))
             self._link_text = ""
         if tag == "input" and attrs.get("type") == "hidden":
             self.inputs.append((attrs.get("name"), attrs.get("value")))
@@ -558,23 +562,27 @@ def test_search_active_facets_have_localized_clear_links(facet_client):
 
     page = _PageLinks()
     page.feed(response.text)
-    clear_links = dict(zip(page.link_texts, page.links, strict=True))
-    assert parse_qs(urlsplit(clear_links["Clear all category filters"]).query) == {
+    clear_links = dict(zip(page.link_titles, page.links, strict=True))
+    clear_texts = dict(zip(page.link_titles, page.link_texts, strict=True))
+    clear_aria_labels = dict(zip(page.link_titles, page.link_aria_labels, strict=True))
+    assert clear_texts["Clear category filter for A&B / 100%"] == "[clear]"
+    assert clear_aria_labels["Clear category filter for A&B / 100%"] == (
+        "Clear category filter for A&B / 100%"
+    )
+    assert parse_qs(urlsplit(clear_links["Clear category filter for A&B / 100%"]).query) == {
         "q": ["Dune"],
         "type": ["book"],
         "location": ["Shelf & A"],
         "genre": ["Sci Fi"],
     }
-    assert parse_qs(urlsplit(clear_links["Clear all genre filters"]).query) == {
+    assert clear_texts["Clear genre filter for Sci Fi"] == "[clear]"
+    assert parse_qs(urlsplit(clear_links["Clear genre filter for Sci Fi"]).query) == {
         "q": ["Dune"],
         "type": ["book"],
         "location": ["Shelf & A"],
         "category": ["A&B / 100%"],
     }
-    assert all(
-        urlsplit(clear_links[label]).path == "/library/search"
-        for label in ("Clear all category filters", "Clear all genre filters")
-    )
+    assert "[clear all]" not in page.link_texts
 
 
 def test_search_can_clear_individual_facet_values(facet_client):
@@ -594,7 +602,13 @@ def test_search_can_clear_individual_facet_values(facet_client):
 
     page = _PageLinks()
     page.feed(response.text)
-    clear_links = dict(zip(page.link_texts, page.links, strict=True))
+    clear_links = dict(zip(page.link_titles, page.links, strict=True))
+    clear_aria_labels = dict(zip(page.link_titles, page.link_aria_labels, strict=True))
+    assert response.text.count('<ul class="filter-values">') == 2
+    assert page.link_texts.count("[clear all]") == 2
+    assert page.link_texts.count("[clear]") == 4
+    assert clear_aria_labels["Clear all category filters"] == "Clear all category filters"
+    assert clear_aria_labels["Clear genre filter for Sci Fi"] == "Clear genre filter for Sci Fi"
 
     assert parse_qs(urlsplit(clear_links["Clear category filter for History"]).query) == {
         "q": ["Dune"],
@@ -715,7 +729,9 @@ def test_browse_links_supported_facet_indexes_after_active_filters(facet_client)
         "/library/browse/journal", params={"category": "History", "location": "Room"}
     )
     assert response.status_code == 200
-    assert response.text.index("Clear all category filters") < response.text.index("browse-facets")
+    assert response.text.index(
+        'title="Clear category filter for History"'
+    ) < response.text.index("browse-facets")
     assert response.text.index("Clear filter") < response.text.index("browse-facets")
     assert response.text.index("browse-facets") < response.text.index('class="count"')
 
@@ -787,7 +803,7 @@ def test_browse_clear_links_preserve_other_filters_and_issue_sort(facet_client, 
 
     page = _PageLinks()
     page.feed(response.text)
-    clear_links = dict(zip(page.link_texts, page.links, strict=True))
+    clear_links = dict(zip(page.link_titles, page.links, strict=True))
     clear_link = clear_links["Clear all category filters"]
     individual_clear_link = clear_links["Clear category filter for A&B / 100%"]
     location_clear_link = next(
