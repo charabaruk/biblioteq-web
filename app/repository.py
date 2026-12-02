@@ -69,6 +69,7 @@ class Section:
     kind: str  # "fields", "text" or "table"; selects the sections/ partial
     label: str
     fields: list[tuple[str, str, str | None]] = field(default_factory=list)  # label, value, URL
+    facet_fields: dict[int, str] = field(default_factory=dict)  # field index, facet key
     text: str = ""
     headers: list[str] = field(default_factory=list)
     # Table cells are (value, URL).
@@ -82,7 +83,7 @@ class Tab:
     key: str
     label: str
     template: str | None
-    sections: list[Section]
+    sections: list[Section] | None
 
 
 @dataclass
@@ -780,12 +781,21 @@ def _load_sections(
     for s in tab.sections:
         if isinstance(s, FieldsSection):
             pairs = []
+            facet_fields = {}
             for column, label in s.fields:
                 value = values.get(column, "")
                 if not value or (column == "display_number" and value == "-1"):
                     continue
                 if column in {"issueno", "issuevolume"} and value == "0":
                     continue
+                facet_key = next(
+                    (key for key, facet_column in spec.facet_columns if column == facet_column),
+                    None,
+                )
+                if facet_key:
+                    if not parse_values(value):
+                        continue
+                    facet_fields[len(pairs)] = facet_key
                 if column == spec.location:
                     url = _location_url(conn, catalog, spec, value)
                 elif spec.key in {"journal", "magazine"} and column == spec.identifier:
@@ -794,7 +804,7 @@ def _load_sections(
                     url = None
                 pairs.append((label, value, url))
             if pairs:
-                sections.append(Section("fields", "", fields=pairs))
+                sections.append(Section("fields", "", fields=pairs, facet_fields=facet_fields))
         elif isinstance(s, TextSection):
             if values.get(s.column):
                 sections.append(Section("text", s.label, text=values[s.column]))

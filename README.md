@@ -86,7 +86,9 @@ example `/search?category=History&category=Science`. Every supplied value must
 match a whole, newline-delimited field value, ignoring case and surrounding
 whitespace. Facet-only searches do not require `q`. Search excludes types without
 the requested facet; browsing rejects filters unsupported by that type. Category
-and genre remain distinct.
+and genre remain distinct. Item details link each category or genre to the
+corresponding filtered browse page for that item type. Values longer than the
+500-character filter limit are displayed without a link.
 
 ## Production
 

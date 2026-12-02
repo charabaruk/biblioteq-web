@@ -270,6 +270,101 @@ class _PageLinks(HTMLParser):
             self._link_text = None
 
 
+@pytest.mark.parametrize(
+    ("item_type", "facet", "update"),
+    [
+        ("book", "category", "UPDATE book SET category = :value WHERE myoid = 1"),
+        ("videogame", "genre", "UPDATE videogame SET genre = :value WHERE myoid = 1"),
+    ],
+)
+def test_item_facet_links_open_type_browse(facet_client, facet_catalog, item_type, facet, update):
+    conn, _ = facet_catalog
+    value = "A&B / 100% <tag>"
+    conn.execute(
+        text(update),
+        {"value": f" History \n{value}\nN/A\n\nUNKNOWN"},
+    )
+    conn.commit()
+    if item_type == "book":
+        conn.execute(text("UPDATE dvd SET category = 'HISTORY' WHERE myoid = 1"))
+        conn.commit()
+
+    response = facet_client.get(f"/library/item/{item_type}/1")
+    assert response.status_code == 200
+    page = _PageLinks()
+    page.feed(response.text)
+    links = {
+        label: urlsplit(link)
+        for label, link in zip(page.link_texts, page.links, strict=True)
+        if urlsplit(link).path == f"/library/browse/{item_type}"
+        and urlsplit(link).query
+    }
+    assert set(links) == {"History", value, "UNKNOWN"}
+    assert parse_qs(links["History"].query) == {
+        facet: ["HISTORY" if item_type == "book" else "History"]
+    }
+    assert parse_qs(links[value].query) == {facet: [value]}
+    assert parse_qs(links["UNKNOWN"].query) == {facet: ["UNKNOWN"]}
+    assert "&lt;tag&gt;" in response.text
+    for link in links.values():
+        result = facet_client.get(link.geturl())
+        assert result.status_code == 200
+        assert f'data-type="{item_type}"' in result.text
+
+
+def test_item_facet_links_in_lazy_tab(facet_client, facet_catalog):
+    from app.deps import get_catalog
+    from app.item_types import FieldsSection, TabSpec
+    from app.main import app
+
+    conn, catalog = facet_catalog
+    book = catalog.types["book"]
+    lazy = TabSpec(
+        "categories", "Categories", (FieldsSection((("category", "Categories"),)),), True
+    )
+    catalog = replace(catalog, types={**catalog.types, "book": replace(book, tabs=(lazy,))})
+    app.dependency_overrides[get_catalog] = lambda: catalog
+    conn.execute(text("UPDATE book SET category = 'History' WHERE myoid = 1"))
+    conn.commit()
+
+    for headers in ({}, {"X-Requested-With": "fetch"}):
+        response = facet_client.get("/library/item/book/1/categories", headers=headers)
+        assert response.status_code == 200
+        assert 'href="/library/browse/book?category=History"' in response.text
+
+
+def test_item_facet_links_handle_new_and_overlong_values(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    assert facet_client.get("/library/item/book/1").status_code == 200
+    long_term = "x" * 501
+    conn.execute(
+        text("UPDATE book SET category = :value WHERE myoid = 1"),
+        {"value": f"New category\n{long_term}"},
+    )
+    conn.commit()
+    response = facet_client.get("/library/item/book/1")
+    assert 'href="/library/browse/book?category=New+category"' in response.text
+    assert long_term in response.text
+    assert f"category={long_term}" not in response.text
+    assert "A" in facet_client.get("/library/browse/book?category=New+category").text
+
+
+def test_item_facet_links_surface_unavailable_terms(facet_client, monkeypatch):
+    def unavailable(*args):
+        raise CacheUnavailable("unavailable")
+
+    monkeypatch.setattr(facet_service, "terms", unavailable)
+    assert facet_client.get("/library/item/book/1").status_code == 503
+
+
+def test_item_facet_placeholder_only_is_hidden(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    conn.execute(text("UPDATE book SET category = ' n/a ' WHERE myoid = 1"))
+    conn.commit()
+    response = facet_client.get("/library/item/book/1")
+    assert "<dt>Categories</dt>" not in response.text
+
+
 def test_search_facet_only_and_pagination_preserve_values(facet_client):
     response = facet_client.get(
         "/search", params=[("category", "history"), ("category", "strasse")]

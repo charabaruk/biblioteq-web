@@ -1,3 +1,14 @@
 <dl>
-  {% for label, value, url in section.fields %}<dt>{{ label }}</dt><dd>{% if url %}<a href="{{ base }}{{ url }}">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd>{% endfor %}
+  {% for label, value, url in section.fields %}<dt>{{ label }}</dt><dd>
+    {%- if loop.index0 in section.facet_fields -%}
+      {% for term, link in facet_links[(section.facet_fields[loop.index0], value)] -%}
+        {% if not loop.first %}, {% endif -%}
+        {% if link %}<a href="{{ base }}{{ link }}">{{ term }}</a>{% else %}{{ term }}{% endif -%}
+      {% endfor -%}
+    {% elif url -%}
+      <a href="{{ base }}{{ url }}">{{ value }}</a>
+    {%- else -%}
+      {{ value }}
+    {%- endif -%}
+  </dd>{% endfor %}
 </dl>

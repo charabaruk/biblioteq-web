@@ -9,22 +9,25 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import Field
 from sqlalchemy import Connection
 
-from app import repository
+from app import facet_service, repository
+from app.cache import CacheUnavailable
 from app.config import get_settings
 from app.db import get_conn
 from app.deps import get_localized_catalog, require_type
-from app.facets import FACETS
+from app.facets import FACETS, parse_values
 from app.item_titles import ItemTexts, build_item_texts
+from app.item_types import ItemType
 from app.locale import LANGUAGE_COOKIE, available_languages
 from app.repository import Catalog
 from app.templating import templates
 
 router = APIRouter()
 
+MAX_FACET_VALUE_LENGTH = 500
 ItemId = Annotated[int, Path(ge=0, le=2**63 - 1)]
 PageNo = Annotated[int, Query(ge=1, le=100000)]
 LocationFilter = Annotated[str, Query(max_length=500)]
-FacetValue = Annotated[str, Field(max_length=500)]
+FacetValue = Annotated[str, Field(max_length=MAX_FACET_VALUE_LENGTH)]
 SortDirection = Literal["asc", "desc"]
 HOME_RECENT = 6
 
@@ -84,6 +87,38 @@ def _item_texts(request: Request, spec, item: repository.Item) -> ItemTexts:
     translations = getattr(request.state, "translations", gettext.NullTranslations())
     language = getattr(request.state, "lang", get_settings().default_lang)
     return build_item_texts(spec, item.title, item.title_values, translations.gettext, language)
+
+
+def _item_facet_links(
+    request: Request, conn: Connection, catalog: Catalog, spec: ItemType, tabs: list[repository.Tab]
+) -> dict[tuple[str, str], list[tuple[str, str | None]]]:
+    fields = {
+        (facet_key, section.fields[index][1])
+        for tab in tabs
+        for section in tab.sections or []
+        for index, facet_key in section.facet_fields.items()
+    }
+    canonical = {}
+    for facet_key in {key for key, _ in fields}:
+        try:
+            terms = facet_service.terms(conn, catalog, request.app.state.cache, facet_key)
+        except CacheUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Facet terms are unavailable") from exc
+        canonical[facet_key] = {term.casefold(): term for term in terms}
+
+    links = {}
+    for facet_key, value in fields:
+        links[(facet_key, value)] = []
+        for term in parse_values(value):
+            # A fresh item value may not yet be present in the cached term set.
+            target = canonical[facet_key].get(term.casefold(), term)
+            url = (
+                _query_url(f"/browse/{spec.key}", [(facet_key, target)])
+                if len(target) <= MAX_FACET_VALUE_LENGTH
+                else None
+            )
+            links[(facet_key, value)].append((term, url))
+    return links
 
 
 @router.get("/language")
@@ -450,6 +485,7 @@ def item_detail(
             "item": item,
             "spec": spec,
             "texts": _item_texts(request, spec, item),
+            "facet_links": _item_facet_links(request, conn, catalog, spec, item.tabs),
         },
     )
 
@@ -472,7 +508,13 @@ def item_tab(
         if tab is None:
             raise HTTPException(status_code=404, detail="Item not found")
         response = templates.TemplateResponse(
-            request, "item/fragment.html", {"spec": spec, "tab": tab}
+            request,
+            "item/fragment.html",
+            {
+                "spec": spec,
+                "tab": tab,
+                "facet_links": _item_facet_links(request, conn, catalog, spec, [tab]),
+            },
         )
     else:
         item = repository.get_item(conn, catalog, spec, item_id, load=tab_key)
@@ -486,6 +528,7 @@ def item_tab(
                 "item": item,
                 "spec": spec,
                 "texts": _item_texts(request, spec, item),
+                "facet_links": _item_facet_links(request, conn, catalog, spec, item.tabs),
             },
         )
     response.headers["Vary"] = "X-Requested-With"
