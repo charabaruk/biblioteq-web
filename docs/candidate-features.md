@@ -30,8 +30,9 @@ This checklist follows the version goals in the [roadmap](roadmap.md). Items lis
 
 ## v0.6: Reassess and Extend
 
-- [ ] **Caching support:** Reduce bandwidth use by checking `ETag` headers before sending files or cover images.
+- [ ] **Client caching support:** Reduce bandwidth use by checking `ETag` headers before sending files or cover images.
 
 ## Other Candidates
 
 - [x] **Favicon:** Include the BiblioteQ icon for identifying pages.
+- [ ] **Browse/search result sorting:** Custom sort on specified fields (e.g. author, call number).
