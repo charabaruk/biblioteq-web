@@ -438,8 +438,7 @@ def test_item_facet_links_open_type_browse(facet_client, facet_catalog, item_typ
     links = {
         label: urlsplit(link)
         for label, link in zip(page.link_texts, page.links, strict=True)
-        if urlsplit(link).path == f"/library/browse/{item_type}"
-        and urlsplit(link).query
+        if urlsplit(link).path == f"/library/browse/{item_type}" and urlsplit(link).query
     }
     assert set(links) == {"History", value, "UNKNOWN"}
     assert parse_qs(links["History"].query) == {
@@ -729,9 +728,9 @@ def test_browse_links_supported_facet_indexes_after_active_filters(facet_client)
         "/library/browse/journal", params={"category": "History", "location": "Room"}
     )
     assert response.status_code == 200
-    assert response.text.index(
-        'title="Clear category filter for History"'
-    ) < response.text.index("browse-facets")
+    assert response.text.index('title="Clear category filter for History"') < response.text.index(
+        "browse-facets"
+    )
     assert response.text.index("Clear filter") < response.text.index("browse-facets")
     assert response.text.index("browse-facets") < response.text.index('class="count"')
 
@@ -807,7 +806,8 @@ def test_browse_clear_links_preserve_other_filters_and_issue_sort(facet_client, 
     clear_link = clear_links["Clear all category filters"]
     individual_clear_link = clear_links["Clear category filter for A&B / 100%"]
     location_clear_link = next(
-        link for link, label in zip(page.links, page.link_texts, strict=True)
+        link
+        for link, label in zip(page.links, page.link_texts, strict=True)
         if label == "Clear filter"
     )
     assert urlsplit(clear_link).path == "/library/browse/journal"

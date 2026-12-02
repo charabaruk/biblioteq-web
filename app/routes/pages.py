@@ -77,9 +77,7 @@ def _facet_value_clear_urls(
         for value in values:
             remaining_filters = {
                 other: [
-                    selected
-                    for selected in selected_values
-                    if other != key or selected != value
+                    selected for selected in selected_values if other != key or selected != value
                 ]
                 for other, selected_values in filters.items()
             }
@@ -131,11 +129,7 @@ def _item_facet_links(
             raise HTTPException(status_code=503, detail="Facet terms are unavailable") from exc
         canonical[facet_key] = {term.casefold(): term for term in terms}
 
-    link_path = (
-        "/search"
-        if get_settings().facet_link_target == "search"
-        else f"/browse/{spec.key}"
-    )
+    link_path = "/search" if get_settings().facet_link_target == "search" else f"/browse/{spec.key}"
     links = {}
     for facet_key, value in fields:
         links[(facet_key, value)] = []
@@ -229,9 +223,7 @@ def terms_index(
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     try:
-        names = facet_service.terms(
-            conn, catalog, request.app.state.cache, facet_key, type_key
-        )
+        names = facet_service.terms(conn, catalog, request.app.state.cache, facet_key, type_key)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="Term index not found") from exc
     except CacheUnavailable as exc:
@@ -239,9 +231,7 @@ def terms_index(
 
     filtered = [name for name in names if q is None or q.casefold() in name.casefold()]
     settings = get_settings()
-    sort_key = (
-        title_sort_key(settings.title_sort) if settings.title_sort else str.casefold
-    )
+    sort_key = title_sort_key(settings.title_sort) if settings.title_sort else str.casefold
     filtered.sort(key=lambda name: (sort_key(name), name))
 
     page_size = settings.page_size
@@ -370,17 +360,15 @@ def browse(
         pager_params.append(("location", location))
     pager_params.extend(_facet_query(filters))
     browse_path = f"/browse/{spec.key}"
-    clear_preserved_params = (
-        ([("sort", sort)] if spec.issue else []) + ([("location", location)] if location else [])
+    clear_preserved_params = ([("sort", sort)] if spec.issue else []) + (
+        [("location", location)] if location else []
     )
     facet_clear_urls = _facet_clear_urls(
         browse_path,
         filters,
         clear_preserved_params,
     )
-    facet_value_clear_urls = _facet_value_clear_urls(
-        browse_path, filters, clear_preserved_params
-    )
+    facet_value_clear_urls = _facet_value_clear_urls(browse_path, filters, clear_preserved_params)
     location_clear_url = _query_url(
         browse_path,
         ([("sort", sort)] if spec.issue else []) + _facet_query(filters),

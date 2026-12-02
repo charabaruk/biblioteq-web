@@ -83,9 +83,7 @@ def load_settings() -> Settings:
     if sort_numbers not in _SORT_NUMBERS:
         raise ConfigError("BIBLIOTEQ_NATURAL_SORT_NUMBERS must be integer or decimal")
     facet_link_target = (
-        os.environ.get("BIBLIOTEQ_FACET_LINK_TARGET", DEFAULT_FACET_LINK_TARGET)
-        .strip()
-        .lower()
+        os.environ.get("BIBLIOTEQ_FACET_LINK_TARGET", DEFAULT_FACET_LINK_TARGET).strip().lower()
         or DEFAULT_FACET_LINK_TARGET
     )
     if facet_link_target not in _FACET_LINK_TARGETS:
