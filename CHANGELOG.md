@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- Browse and filter catalogs by category, genre, creator, and organization, with term indexes and links from item details ([#46](https://github.com/charabaruk/biblioteq-web/pull/46), [#47](https://github.com/charabaruk/biblioteq-web/pull/47))
+- Browse books and periodical issues by series, including books with multiple series and periodicals without ISSNs ([#12](https://github.com/charabaruk/biblioteq-web/issues/12), [#13](https://github.com/charabaruk/biblioteq-web/issues/13))
+- Match book searches against call numbers, Dewey numbers, and Library of Congress control numbers ([#48](https://github.com/charabaruk/biblioteq-web/pull/48))
+- Cache catalog metadata in bounded worker-local storage or a shared Redis-compatible service ([#44](https://github.com/charabaruk/biblioteq-web/pull/44))
+- Add a touch-friendly navigation flyout for mobile and tablet screens ([#37](https://github.com/charabaruk/biblioteq-web/pull/37))
+- Load an optional SQLite ICU extension for case-insensitive searches containing non-ASCII characters ([#28](https://github.com/charabaruk/biblioteq-web/issues/28))
+
+### Changed
+
+- Show complete periodical volume and issue metadata on cards, and sort issues by volume, issue, display number, and date ([#35](https://github.com/charabaruk/biblioteq-web/issues/35), [#36](https://github.com/charabaruk/biblioteq-web/issues/36))
+- Tailor item page and card titles by type, including localized periodical dates, book series subtitles, and normalized placeholder volume and issue values ([#34](https://github.com/charabaruk/biblioteq-web/pull/34))
+
 ## [0.3.0] - 2026-11-01
 
 ### Added
@@ -47,6 +63,7 @@ _Initial release._
 - Decode base64-encoded cover images ([`b18483c`](https://github.com/charabaruk/biblioteq-web/commit/b18483c))
 - Match photograph collection fields to the database schema ([`cb8165a`](https://github.com/charabaruk/biblioteq-web/commit/cb8165a))
 
+[0.4.0]: https://github.com/charabaruk/biblioteq-web/releases/tag/v0.4.0
 [0.3.0]: https://github.com/charabaruk/biblioteq-web/releases/tag/v0.3.0
 [0.2.0]: https://github.com/charabaruk/biblioteq-web/releases/tag/v0.2.0
 [0.1.0]: https://github.com/charabaruk/biblioteq-web/releases/tag/v0.1.0
