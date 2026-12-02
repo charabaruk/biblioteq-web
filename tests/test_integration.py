@@ -7,6 +7,64 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 
 
+@pytest.fixture
+def book_series_rows(db_url):
+    engine = create_engine(db_url)
+    rows = [
+        {
+            "id": 9100,
+            "title": "Shared One",
+            "series": "Shared Series",
+            "volume": "1",
+        },
+        {
+            "id": 9101,
+            "title": "Shared Ten",
+            "series": "Shared Series",
+            "volume": "10",
+        },
+        {
+            "id": 9102,
+            "title": "Secondary Shared",
+            "series": "Other Series\n Shared Series ",
+            "volume": "2",
+        },
+        {
+            "id": 9103,
+            "title": "Reserved Series",
+            "series": "Shared / Series & More",
+            "volume": "1.5",
+        },
+        {
+            "id": 9104,
+            "title": "Different Case",
+            "series": "shared series",
+            "volume": "1",
+        },
+        {
+            "id": 9105,
+            "title": "Dot Series",
+            "series": ".",
+            "volume": "1",
+        },
+    ]
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO book (myoid, title, series_title, volume_number, quantity) "
+                "VALUES (:id, :title, :series, :volume, 1)"
+            ),
+            rows,
+        )
+    yield
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM book WHERE myoid BETWEEN :first AND :last"),
+            {"first": 9100, "last": 9105},
+        )
+    engine.dispose()
+
+
 def test_home_lists_recent(client):
     r = client.get("/")
     assert r.status_code == 200
@@ -246,7 +304,6 @@ def test_series_browse_ignores_location_and_keeps_navigation(
         assert f"{path}?page=2" in response.text
         assert f'href="/browse/{title_series_type}"' in response.text
         assert 'name="location"' not in response.text
-        assert client.get("/browse/book/by-series").status_code == 404
     finally:
         config.get_settings.cache_clear()
 
@@ -255,6 +312,28 @@ def test_series_browse_uses_latest_issue_cover(client):
     response = client.get("/browse/journal/by-series")
     assert 'src="/cover/journal/5"' in response.text
     assert 'src="/cover/journal/6"' not in response.text
+
+
+def test_series_browse_rejects_book_without_series_columns(client):
+    from dataclasses import replace
+
+    from app import deps
+
+    client.get("/")
+    catalog = deps._catalog
+    assert catalog is not None
+    original = catalog
+    deps._catalog = replace(
+        catalog,
+        types={
+            **catalog.types,
+            "book": replace(catalog.types["book"], series=None),
+        },
+    )
+    try:
+        assert client.get("/browse/book/by-series").status_code == 404
+    finally:
+        deps._catalog = original
 
 
 def test_series_browse_does_not_fall_back_to_older_cover(client, db_url):
@@ -362,6 +441,144 @@ def test_title_series_rejects_missing_matches_and_other_types(client, title_seri
     response = client.get(_title_series_path(title_series_type, "missing"))
     assert response.status_code == 404
     assert client.get("/series/book/by-title/Dune").status_code == 404
+
+
+def test_book_series_path_orders_volumes_and_keeps_secondary_series_last(
+    client, book_series_rows, monkeypatch
+):
+    from app import config
+
+    monkeypatch.setenv("BIBLIOTEQ_PAGE_SIZE", "2")
+    config.get_settings.cache_clear()
+    try:
+        url = _title_series_path("book", "Shared Series")
+        first = client.get(url)
+        assert first.status_code == 200
+        assert "Page 1 of 2" in first.text
+        assert 'data-id="9100"' in first.text
+        assert 'data-id="9101"' in first.text
+        assert 'data-id="9102"' not in first.text
+        assert "Volume 1" in first.text
+        assert "Volume 10" in first.text
+        assert "Volume order" in first.text
+        assert "A book may belong to more than one series." in first.text
+        assert f"{url}?sort=asc&amp;page=2" in first.text
+
+        second = client.get(url, params={"page": 2})
+        assert 'data-id="9102"' in second.text
+        assert "Volume 2" not in second.text
+
+        newest = client.get(url, params={"sort": "desc"})
+        assert 'data-id="9101"' in newest.text
+        assert 'data-id="9100"' in newest.text
+    finally:
+        config.get_settings.cache_clear()
+
+
+def test_book_series_supports_query_route_and_reserved_titles(client, book_series_rows):
+    reserved = client.get(
+        "/series/book", params={"kind": "title", "value": "Shared / Series & More"}
+    )
+    assert reserved.status_code == 200
+    assert 'data-id="9103"' in reserved.text
+    assert 'name="kind" value="title"' in reserved.text
+    assert 'name="value" value="Shared / Series &amp; More"' in reserved.text
+
+    path = _title_series_path("book", "Shared / Series & More")
+    assert 'data-id="9103"' in client.get(path).text
+
+
+def test_book_series_uses_query_route_for_unsafe_dot_title(client, book_series_rows):
+    from html import unescape
+
+    item = client.get("/item/book/9105")
+    listing_url = "/series/book?kind=title&value=."
+    assert f'href="{listing_url}"' in unescape(item.text)
+    assert 'data-id="9105"' in client.get(listing_url).text
+
+
+def test_book_series_is_exact_and_rejects_id_and_unscoped_routes(client, book_series_rows):
+    assert client.get(_title_series_path("book", "Shared series")).status_code == 404
+    assert client.get("/series/book", params={"kind": "id", "value": "Shared"}).status_code == 404
+    assert client.get("/series/book/Shared%20Series").status_code == 404
+
+
+def test_book_series_respects_root_path(client):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app, root_path="/library") as mounted:
+        item = mounted.get("/library/item/book/2")
+        assert "/library/series/book/by-title/Dune%20Chronicles" in item.text
+
+        series = mounted.get("/library/series/book/by-title/Dune%20Chronicles")
+        assert series.status_code == 200
+        assert 'action="/library/series/book/by-title/Dune%20Chronicles"' in series.text
+
+
+def test_book_series_browse_lists_only_series_cards(client, book_series_rows):
+    from html import unescape
+
+    response = client.get("/browse/book/by-series")
+    html = unescape(response.text)
+
+    assert response.status_code == 200
+    assert "7 series" in response.text
+    for title in (
+        "Dune Chronicles",
+        "Hitchhiker Series",
+        "Other Series",
+        "Shared Series",
+        "Shared / Series & More",
+        "shared series",
+    ):
+        assert f'<div class="card-title">{title}</div>' in html
+    assert 'data-id="9102"' in response.text
+    assert "/series/book?kind=title&value=." in html
+    assert "Shared One" not in response.text
+    assert "Shared Ten" not in response.text
+    assert "Secondary Shared" not in response.text
+    assert 'name="location"' not in response.text
+    assert 'href="/browse/book"' in response.text
+    assert 'href="/browse/book/by-series"' in response.text
+    assert 'href="/browse/book/by-series"' in client.get("/browse/book").text
+
+
+def test_book_series_browse_paginates_and_ignores_filters(client, book_series_rows, monkeypatch):
+    from app import config
+
+    monkeypatch.setenv("BIBLIOTEQ_PAGE_SIZE", "2")
+    config.get_settings.cache_clear()
+    try:
+        path = "/browse/book/by-series"
+        first = client.get(path, params={"location": "nonexistent", "category": "missing"})
+        assert first.status_code == 200
+        assert "Page 1 of 4" in first.text
+        assert f"{path}?page=2" in first.text
+        assert 'name="location"' not in first.text
+        assert 'name="category"' not in first.text
+    finally:
+        config.get_settings.cache_clear()
+
+
+def test_book_series_browse_respects_root_path(client):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app, root_path="/library") as mounted:
+        response = mounted.get("/library/browse/book/by-series")
+        assert response.status_code == 200
+        assert 'href="/library/browse/book"' in response.text
+        assert "/library/series/book/by-title/Dune%20Chronicles" in response.text
+
+
+def test_book_item_links_each_normalized_series(client, book_series_rows):
+    item = client.get("/item/book/9102").text
+    assert '<a href="/series/book/by-title/Other%20Series">Other Series</a> volume 2' in item
+    assert '<a href="/series/book/by-title/Shared%20Series">Shared Series</a>' in item
+    assert "Shared Series</a> volume" not in item
 
 
 @pytest.mark.parametrize(

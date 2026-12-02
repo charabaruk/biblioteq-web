@@ -41,6 +41,28 @@ def test_periodical_series_navigation_without_javascript(live_url, nojs_page):
     assert nojs_page.url.endswith("/series/journal/ISSN-A")
 
 
+def test_book_series_navigation_without_javascript(live_url, nojs_page):
+    nojs_page.goto(live_url + "/item/book/2")
+    nojs_page.get_by_role("link", name="Dune Chronicles", exact=True).click()
+    assert nojs_page.url.endswith("/series/book/by-title/Dune%20Chronicles")
+    assert nojs_page.get_by_role("heading", name="Dune Chronicles").is_visible()
+
+    form = nojs_page.locator(".sort-form")
+    form.get_by_label("Volume order").select_option("desc")
+    form.get_by_role("button", name="Apply").click()
+    assert nojs_page.url.endswith("/series/book/by-title/Dune%20Chronicles?sort=desc")
+
+
+def test_book_series_browse_without_javascript(live_url, nojs_page):
+    nojs_page.goto(live_url + "/browse/book")
+    nojs_page.get_by_role("link", name="Series", exact=True).click()
+    assert nojs_page.url.endswith("/browse/book/by-series")
+    assert nojs_page.get_by_text("series", exact=False).first.is_visible()
+
+    nojs_page.get_by_role("link", name="Dune Chronicles").click()
+    assert nojs_page.url.endswith("/series/book/by-title/Dune%20Chronicles")
+
+
 def test_periodical_browse_modes_without_javascript(live_url, nojs_page):
     nojs_page.goto(live_url + "/browse/journal?location=Shelf%20A")
     nojs_page.get_by_role("link", name="Series", exact=True).click()
@@ -116,8 +138,10 @@ def test_periodical_series_pages_reflow(live_url, browser, width):
     try:
         for path in (
             "/browse/journal/by-series",
+            "/browse/book/by-series",
             "/series/journal/by-title/Hidden%20Journal%20Values",
             "/series/journal/by-title/Shared%20Journal",
+            "/series/book/by-title/Dune%20Chronicles",
             "/series/journal/by-title/" + "A" * 180,
             "/series/journal/by-title/" + "B" * 180,
         ):

@@ -2,7 +2,13 @@
 
 import pytest
 
-from app.item_titles import IssueNumbers, TitleValues, build_item_texts, normalize_issue
+from app.item_titles import (
+    IssueNumbers,
+    TitleValues,
+    build_item_texts,
+    normalize_issue,
+    normalize_series_titles,
+)
 from app.item_types import ITEM_TYPES
 
 SPECS = {spec.key: spec for spec in ITEM_TYPES}
@@ -97,6 +103,36 @@ def test_book_subtitle_comes_from_the_series(values, subtitle):
     texts = _texts("book", **values)
     assert texts.subtitle == subtitle
     assert (texts.page_title, texts.display_title) == (TITLE, TITLE)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (None, []),
+        ("", []),
+        (" \t ", []),
+        ("\n \n", []),
+        ("  Dune   Chronicles \n Shared", ["Dune Chronicles", "Shared"]),
+        ("First\n\n Second \t Series\n", ["First", "Second Series"]),
+        ("Series\nseries", ["Series", "series"]),
+    ],
+)
+def test_series_titles_are_normalised_from_separate_lines(raw, expected):
+    assert normalize_series_titles(raw) == expected
+
+
+def test_book_subtitle_parts_apply_volume_only_to_first_series():
+    texts = _texts(
+        "book",
+        series_title="  First   Series\n\nSecond Series",
+        volume_number="4A",
+    )
+
+    assert texts.subtitle == "First Series volume 4A; Second Series"
+    assert [(part.title, part.volume) for part in texts.series_titles] == [
+        ("First Series", "4A"),
+        ("Second Series", None),
+    ]
 
 
 def test_other_types_keep_the_item_title():

@@ -10,7 +10,8 @@
   <div class="info">
     <p class="kind"><a href="{{ base }}/browse/{{ item.spec.key }}">{{ item.spec.label }}</a></p>
     <h1>{{ texts.display_title }}</h1>
-    {% if texts.subtitle %}<h2 class="subtitle">{{ texts.subtitle }}</h2>{% endif %}
+    {% if texts.subtitle %}<h2 class="subtitle">{% if series_links %}{% for part in series_links %}{% if not loop.first %}; {% endif %}<a href="{{ base }}{{ part.url }}">{{ part.title }}</a>{% if part.volume %} {% trans volume=part.volume %}volume {{ volume }}{% endtrans %}{% endif %}{% endfor %}{% else %}{{ texts.subtitle }}{% endif %}</h2>{% endif %}
+    {% if series_links %}<p class="series-note">{% trans %}A book may belong to more than one series. The volume number is associated only with the first series title.{% endtrans %}</p>{% endif %}
     {% if item.series_url %}<p><a href="{{ base }}{{ item.series_url }}">{{ _('View series') }}</a></p>{% endif %}
     {% set a = item.availability %}
     {% if a %}

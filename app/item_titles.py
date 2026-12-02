@@ -30,18 +30,34 @@ class TitleValues:
 
 
 @dataclass(frozen=True)
+class SeriesTitleText:
+    """One displayed series title and the volume associated with it, if any."""
+
+    title: str
+    volume: str | None = None
+
+
+@dataclass(frozen=True)
 class ItemTexts:
     """The `<title>`, `<h1>` and optional `<h2>` texts; the title excludes the site name."""
 
     page_title: str
     display_title: str
     subtitle: str | None = None
+    series_titles: tuple[SeriesTitleText, ...] = ()
 
 
 def _clean(value: str | None, empty: str | None = None) -> str | None:
     """The stripped value, or None when blank or equal to the type's empty sentinel."""
     stripped = (value or "").strip()
     return None if not stripped or stripped == empty else stripped
+
+
+def normalize_series_titles(raw: str | None) -> list[str]:
+    """Return each normalized, non-empty line from a multi-series value."""
+    if not raw:
+        return []
+    return [normalized for line in raw.splitlines() if (normalized := " ".join(line.split()))]
 
 
 class IssueNumbers(NamedTuple):
@@ -131,14 +147,21 @@ def build_item_texts(
         return _periodical_texts(title, values, gettext, language)
 
     if spec.series:
-        series = _clean(values.series_title)
+        titles = normalize_series_titles(values.series_title)
         volume = _clean(values.volume_number)
-        if series and volume:
-            subtitle = gettext("%(series)s volume %(volume)s") % {
-                "series": series,
-                "volume": volume,
-            }
-            return ItemTexts(title, title, subtitle)
-        return ItemTexts(title, title, series)
+        series_titles = tuple(
+            SeriesTitleText(series, volume if index == 0 else None)
+            for index, series in enumerate(titles)
+        )
+        subtitle_parts = [
+            (
+                gettext("%(series)s volume %(volume)s")
+                % {"series": part.title, "volume": part.volume}
+                if part.volume
+                else part.title
+            )
+            for part in series_titles
+        ]
+        return ItemTexts(title, title, "; ".join(subtitle_parts) or None, series_titles)
 
     return ItemTexts(title, title)
