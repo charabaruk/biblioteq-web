@@ -17,6 +17,7 @@
     <option value="desc" {{ 'selected' if sort_direction == 'desc' }}>{{ _('Newest first') }}</option>
   </select>
   {% if location %}<input type="hidden" name="location" value="{{ location }}">{% endif %}
+  {% for key, values in facet_filters.items() %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endfor %}
   <button type="submit">{{ _('Apply') }}</button>
 </form>
 {% endif %}

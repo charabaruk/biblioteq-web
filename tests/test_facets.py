@@ -42,6 +42,10 @@ def facet_catalog(tmp_path):
             CREATE TABLE book (myoid INTEGER PRIMARY KEY, title TEXT, category TEXT);
             CREATE TABLE dvd (myoid INTEGER PRIMARY KEY, title TEXT, category TEXT);
             CREATE TABLE videogame (myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT);
+            CREATE TABLE journal (
+                myoid INTEGER PRIMARY KEY, title TEXT, category TEXT, location TEXT,
+                display_number INTEGER, issuevolume INTEGER, issueno INTEGER, pdate TEXT
+            );
             INSERT INTO book VALUES (1, 'A', ' history
 Straße
 N/A
@@ -267,3 +271,62 @@ def test_search_filters_support_special_characters_and_blank_values(facet_client
 
 def test_search_enforces_facet_value_length(facet_client):
     assert facet_client.get("/search", params={"category": "x" * 501}).status_code == 422
+
+
+def test_browse_filters_and_pagination_preserve_repeated_values(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    conn.execute(
+        text("INSERT INTO book (myoid, title, category) VALUES (2, 'Second', :category)"),
+        {"category": "HISTORY\nstrasse"},
+    )
+    conn.commit()
+    response = facet_client.get(
+        "/browse/book", params=[("category", "history"), ("category", "strasse")]
+    )
+    assert response.status_code == 200
+    assert "2 items" in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    next_link = next(link for link in page.links if "page=2" in link)
+    assert next_link.startswith("/library/browse/book?")
+    assert parse_qs(urlsplit(next_link).query) == {
+        "category": ["history", "strasse"],
+        "page": ["2"],
+    }
+
+
+def test_browse_rejects_unsupported_facets_but_ignores_blank_values(facet_client):
+    assert facet_client.get("/browse/book?genre=History").status_code == 400
+    assert facet_client.get("/browse/videogame?category=History").status_code == 400
+    assert facet_client.get("/browse/book?genre=%20").status_code == 200
+    assert facet_client.get("/browse/book", params={"category": "x" * 501}).status_code == 422
+
+
+def test_periodical_sort_form_preserves_facet_filters(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    conn.execute(
+        text(
+            "INSERT INTO journal (myoid, title, category, location, display_number, "
+            "issuevolume, issueno) VALUES "
+            "(1, 'Journal', 'History', 'Room', 1, 1, 1), "
+            "(2, 'Journal', 'History', 'Room', 2, 1, 2)"
+        )
+    )
+    conn.commit()
+    response = facet_client.get(
+        "/browse/journal", params={"category": "History", "location": "Room", "sort": "desc"}
+    )
+    assert response.status_code == 200
+    assert "2 items" in response.text
+    assert 'data-id="2"' in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    assert ("category", "History") in page.inputs
+    assert ("location", "Room") in page.inputs
+    next_link = next(link for link in page.links if "page=2" in link)
+    assert parse_qs(urlsplit(next_link).query) == {
+        "category": ["History"],
+        "location": ["Room"],
+        "sort": ["desc"],
+        "page": ["2"],
+    }

@@ -13,6 +13,7 @@ from app import repository
 from app.config import get_settings
 from app.db import get_conn
 from app.deps import get_localized_catalog, require_type
+from app.facets import FACETS
 from app.item_titles import ItemTexts, build_item_texts
 from app.locale import LANGUAGE_COOKIE, available_languages
 from app.repository import Catalog
@@ -191,6 +192,8 @@ def browse(
     request: Request,
     type_key: str,
     location: LocationFilter = "",
+    category: Annotated[list[FacetValue] | None, Query()] = None,
+    genre: Annotated[list[FacetValue] | None, Query()] = None,
     sort: Annotated[SortDirection, Query()] = "asc",
     page: PageNo = 1,
     conn: Connection = Depends(get_conn),
@@ -198,6 +201,9 @@ def browse(
 ):
     spec = require_type(type_key, catalog)
     settings = get_settings()
+    filters = _facet_filters(category, genre)
+    if any(FACETS[key].column(spec) is None for key in filters):
+        raise HTTPException(status_code=400, detail="Facet not supported for item type")
     result = repository.search(
         conn,
         catalog,
@@ -208,10 +214,12 @@ def browse(
         settings.title_sort,
         location or None,
         issue_direction=sort if spec.issue else None,
+        facet_filters=filters,
     )
-    pager_params = {"sort": sort} if spec.issue else {}
+    pager_params = [("sort", sort)] if spec.issue else []
     if location:
-        pager_params["location"] = location
+        pager_params.append(("location", location))
+    pager_params.extend(_facet_query(filters))
     return templates.TemplateResponse(
         request,
         "browse.html",
@@ -219,6 +227,7 @@ def browse(
             "types": catalog.types.values(),
             "spec": spec,
             "location": location,
+            "facet_filters": filters,
             "sort_direction": sort,
             "result": result,
             "pager": f"/browse/{spec.key}?" + urlencode(pager_params),
