@@ -97,6 +97,26 @@ def test_natural_sort_numbers(monkeypatch):
         load_settings()
 
 
+def test_facet_link_target_defaults_to_browse(monkeypatch):
+    monkeypatch.setenv("BIBLIOTEQ_DB_URL", "postgresql+psycopg://u:p@h/d")
+    monkeypatch.delenv("BIBLIOTEQ_FACET_LINK_TARGET", raising=False)
+    assert load_settings().facet_link_target == "browse"
+
+
+@pytest.mark.parametrize("target", ["browse", "search", "SEARCH"])
+def test_facet_link_target_from_environment(monkeypatch, target):
+    monkeypatch.setenv("BIBLIOTEQ_DB_URL", "postgresql+psycopg://u:p@h/d")
+    monkeypatch.setenv("BIBLIOTEQ_FACET_LINK_TARGET", target)
+    assert load_settings().facet_link_target == target.lower()
+
+
+def test_facet_link_target_rejects_unknown_values(monkeypatch):
+    monkeypatch.setenv("BIBLIOTEQ_DB_URL", "postgresql+psycopg://u:p@h/d")
+    monkeypatch.setenv("BIBLIOTEQ_FACET_LINK_TARGET", "browse-or-search")
+    with pytest.raises(ConfigError, match="BIBLIOTEQ_FACET_LINK_TARGET"):
+        load_settings()
+
+
 def test_cache_settings_defaults(monkeypatch):
     monkeypatch.setenv("BIBLIOTEQ_DB_URL", "postgresql+psycopg://u:p@h/d")
     monkeypatch.delenv("BIBLIOTEQ_CACHE_REDIS_URL", raising=False)

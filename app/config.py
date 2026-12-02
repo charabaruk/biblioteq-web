@@ -14,6 +14,7 @@ class ConfigError(RuntimeError):
 
 DEFAULT_CACHE_FRESHNESS_SECONDS = 300
 DEFAULT_CACHE_MAX_STALE_SECONDS = 3600
+DEFAULT_FACET_LINK_TARGET = "browse"
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class Settings:
     root_path: str = ""
     natural_sort: bool = True
     natural_sort_numbers: str = "integer"  # "integer" or "decimal"
+    facet_link_target: str = DEFAULT_FACET_LINK_TARGET
     default_lang: str = "en"
     sqlite_ext_icu_path: str | None = None
     cache_redis_url: str | None = None
@@ -44,6 +46,7 @@ class Settings:
 _BOOLEANS = {"true": True, "1": True, "yes": True, "on": True}
 _BOOLEANS |= {"false": False, "0": False, "no": False, "off": False}
 _SORT_NUMBERS = ("integer", "decimal")
+_FACET_LINK_TARGETS = ("browse", "search")
 
 
 def _bool(name: str, default: bool) -> bool:
@@ -79,6 +82,12 @@ def load_settings() -> Settings:
     sort_numbers = os.environ.get("BIBLIOTEQ_NATURAL_SORT_NUMBERS", "").strip().lower() or "integer"
     if sort_numbers not in _SORT_NUMBERS:
         raise ConfigError("BIBLIOTEQ_NATURAL_SORT_NUMBERS must be integer or decimal")
+    facet_link_target = (
+        os.environ.get("BIBLIOTEQ_FACET_LINK_TARGET", DEFAULT_FACET_LINK_TARGET).strip().lower()
+        or DEFAULT_FACET_LINK_TARGET
+    )
+    if facet_link_target not in _FACET_LINK_TARGETS:
+        raise ConfigError("BIBLIOTEQ_FACET_LINK_TARGET must be browse or search")
     icu_path = os.environ.get("BIBLIOTEQ_SQLITE_EXT_ICU_PATH")
     if icu_path and not os.path.exists(icu_path):
         raise ConfigError("BIBLIOTEQ_SQLITE_EXT_ICU_PATH must point to an existing file")
@@ -100,6 +109,7 @@ def load_settings() -> Settings:
         root_path=os.environ.get("BIBLIOTEQ_ROOT_PATH", "").rstrip("/"),
         natural_sort=_bool("BIBLIOTEQ_NATURAL_SORT", True),
         natural_sort_numbers=sort_numbers,
+        facet_link_target=facet_link_target,
         default_lang=os.environ.get("DEFAULT_LANG", "en").strip().replace("_", "-"),
         sqlite_ext_icu_path=icu_path,
         cache_redis_url=cache_redis_url,

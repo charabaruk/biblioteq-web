@@ -48,6 +48,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
 .browse-views { display: flex; gap: 0.25rem; margin: 1rem 0; border-bottom: 1px solid var(--border); }
 .browse-views a { padding: 0.4rem 0.9rem; border: 1px solid transparent; border-bottom: 0; color: inherit; }
 .browse-views a[aria-current=page] { background: var(--card); border-color: var(--border); font-weight: 600; }
+.browse-facets { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; margin: 1rem 0; }
 .hero .search-form { justify-content: center; }
 .search-form input[type=search] { flex: 1; min-width: 12rem; }
 .search-page-form {
@@ -71,6 +72,10 @@ button { background: var(--accent); color: #fff; border-color: var(--accent); cu
 h2 .more { font-size: 0.85rem; font-weight: normal; margin-left: 0.5rem; }
 .count { color: var(--muted); }
 .filter a { margin-left: 0.5rem; text-decoration: underline; }
+.filter-values { list-style: none; margin: 0.25rem 0 0; padding-left: 1rem; }
+.filter-values li { margin: 0.25rem 0; }
+.term-list a { display: inline-block; padding-block: 0.1rem; }
+.filter-value-marker { margin-right: 0.25rem; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
 .card { display: block; background: var(--card); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; color: inherit; }

@@ -29,6 +29,15 @@ def live_url(tmp_path_factory, tabbed_types) -> str:
     path = tmp_path_factory.mktemp("a11y") / "library.db"
     with sqlite3.connect(path) as conn:
         conn.executescript((Path(__file__).parent.parent / "schema_sqlite.sql").read_text())
+        conn.execute(
+            "UPDATE book SET category = ? WHERE myoid = ?",
+            ("History\nScience Fiction", 1),
+        )
+        conn.execute("CREATE TABLE videogame (myoid INTEGER PRIMARY KEY, title TEXT, genre TEXT)")
+        conn.execute(
+            "INSERT INTO videogame (myoid, title, genre) VALUES (?, ?, ?)",
+            (1, "Adventure Quest", "Adventure\nRole-Playing"),
+        )
         conn.executemany(
             "INSERT INTO journal (myoid, title, id) VALUES (?, ?, ?)",
             [
@@ -43,8 +52,10 @@ def live_url(tmp_path_factory, tabbed_types) -> str:
 
     patch = pytest.MonkeyPatch()
     patch.setenv("BIBLIOTEQ_DB_URL", f"sqlite:///{path}")
-    periodicals = tuple(spec for spec in ITEM_TYPES if spec.key in {"journal", "magazine"})
-    patch.setattr(repository, "ITEM_TYPES", (*tabbed_types, *periodicals))
+    other_types = tuple(
+        spec for spec in ITEM_TYPES if spec.key in {"journal", "magazine", "videogame"}
+    )
+    patch.setattr(repository, "ITEM_TYPES", (*tabbed_types, *other_types))
     for cached in (config.get_settings, db.get_engine):
         cached.cache_clear()
     deps._catalog = None

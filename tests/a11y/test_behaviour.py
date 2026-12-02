@@ -51,6 +51,34 @@ def test_periodical_browse_modes_without_javascript(live_url, nojs_page):
     assert nojs_page.url.endswith("/browse/journal")
 
 
+@pytest.mark.parametrize(
+    ("type_key", "facet_key", "facet_label", "term", "title"),
+    [
+        ("book", "category", "Categories", "History", "The Hitchhiker's Guide to the Galaxy"),
+        ("videogame", "genre", "Genres", "Adventure", "Adventure Quest"),
+    ],
+)
+def test_facet_index_filter_and_browse_work_without_javascript(
+    live_url, nojs_page, type_key, facet_key, facet_label, term, title
+):
+    nojs_page.goto(live_url + f"/browse/{type_key}")
+    nojs_page.get_by_role("navigation", name="Browse terms").get_by_role(
+        "link", name=facet_label
+    ).click()
+    assert nojs_page.url.endswith(f"/terms/{facet_key}/{type_key}")
+
+    filter_input = nojs_page.get_by_label("Filter terms")
+    filter_input.fill(term.casefold())
+    filter_input.press("Enter")
+    assert nojs_page.url.endswith(f"/terms/{facet_key}/{type_key}?q={term.casefold()}")
+
+    term_link = nojs_page.get_by_role("link", name=term, exact=True)
+    assert term_link.get_attribute("href") == f"/browse/{type_key}?{facet_key}={term}"
+    term_link.click()
+    assert nojs_page.url.endswith(f"/browse/{type_key}?{facet_key}={term}")
+    assert nojs_page.get_by_text(title).is_visible()
+
+
 def test_periodical_series_sort_with_encoded_title(live_url, nojs_page):
     nojs_page.goto(live_url + "/item/journal/9006")
     nojs_page.get_by_role("link", name="View series").click()
@@ -193,7 +221,18 @@ def test_deep_link_selects_tab(live_url, page):
     page.wait_for_selector("#tab-notes .tab-body table")
 
 
-@pytest.mark.parametrize("path", ["/", "/search?q=dune", "/browse/book", "/item/book/1"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/search?q=dune",
+        "/browse/book",
+        "/item/book/1",
+        "/terms/category",
+        "/terms/category/book?q=history",
+        "/terms/genre/videogame?q=adventure",
+    ],
+)
 def test_keyboard_focus_is_always_visible(live_url, page, path):
     page.goto(live_url + path)
     for _ in range(FOCUSABLE_STOPS):
@@ -219,7 +258,15 @@ def test_page_reflows_at_320px(live_url, browser):
     context = browser.new_context(viewport={"width": 320, "height": 640})
     page = context.new_page()
     try:
-        for path in ("/", "/search?q=dune", "/browse/book", "/item/book/1"):
+        for path in (
+            "/",
+            "/search?q=dune",
+            "/browse/book",
+            "/item/book/1",
+            "/terms/category",
+            "/terms/category/book?q=history",
+            "/terms/genre/videogame?q=adventure",
+        ):
             page.goto(live_url + path)
             overflow = page.evaluate(
                 "document.documentElement.scrollWidth - document.documentElement.clientWidth"

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_components.html" import card, pagination with context %}
+{% from "_components.html" import card, facet_filter, pagination with context %}
 {% block title %}{{ spec.label_plural }} - {{ site_title }}{% endblock %}
 {% block content %}
 <h1>{{ spec.label_plural }}</h1>
@@ -17,14 +17,30 @@
     <option value="desc" {{ 'selected' if sort_direction == 'desc' }}>{{ _('Newest first') }}</option>
   </select>
   {% if location %}<input type="hidden" name="location" value="{{ location }}">{% endif %}
+  {% for key, values in facet_filters.items() %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endfor %}
   <button type="submit">{{ _('Apply') }}</button>
 </form>
 {% endif %}
+{% for key, values in facet_filters.items() %}
+{{ facet_filter(key, values, facet_clear_urls[key], facet_value_clear_urls[key]) }}
+{% endfor %}
 {% if location %}
 <p class="filter">
   {% if location == 'UNKNOWN' %}{{ _('Unknown location') }}{% else %}{% trans name=location %}Location: {{ name }}{% endtrans %}{% endif %}
-  <a href="{{ base }}/browse/{{ spec.key }}">{{ _('Clear filter') }}</a>
+  <a href="{{ base }}{{ location_clear_url }}">{{ _('Clear filter') }}</a>
 </p>
+{% endif %}
+{% if spec.facet_columns %}
+<nav class="browse-facets" aria-label="{{ _('Browse terms') }}">
+  <span>{{ _('Browse by') }}:</span>
+  {% for facet_key, _column in spec.facet_columns %}
+    {% if facet_key == 'category' %}
+  <a href="{{ base }}/terms/category/{{ spec.key }}">{{ _('Categories') }}</a>
+    {% elif facet_key == 'genre' %}
+  <a href="{{ base }}/terms/genre/{{ spec.key }}">{{ _('Genres') }}</a>
+    {% endif %}
+  {% endfor %}
+</nav>
 {% endif %}
 <p class="count">
   {% if series_view %}

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% from "_components.html" import card, pagination with context %}
+{% from "_components.html" import card, facet_filter, pagination with context %}
 {% block title %}{% trans query=q %}Search: {{ query }}{% endtrans %} - {{ site_title }}{% endblock %}
 {% block content %}
 <h1>{{ _('Search the collection') }}</h1>
 <form action="{{ base }}/search" method="get" class="search-form search-page-form">
+  {% for key, values in facet_filters.items() %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endfor %}
   <div class="search-query-row">
     <input type="search" name="q" value="{{ q }}" aria-label="{{ pgettext('aria-label', 'Search') }}">
     <button type="submit">{{ pgettext('button', 'Search') }}</button>
@@ -23,6 +24,9 @@
     </select>
   </div>
 </form>
+{% for key, values in facet_filters.items() %}
+{{ facet_filter(key, values, facet_clear_urls[key], facet_value_clear_urls[key]) }}
+{% endfor %}
 {% if result is not none %}
 <p class="count">
   {% trans count=result.total %}{{ count }} result{% pluralize %}{{ count }} results{% endtrans %}

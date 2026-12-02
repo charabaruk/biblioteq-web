@@ -2,7 +2,7 @@
 
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cmp_to_key
@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from natsort import natsort_keygen, ns
 from sqlalchemy import Connection, text
 
+from app.facets import FACETS, Facet, parse_values
 from app.item_titles import PUBLICATION_DATE_FORMATS, TitleValues, normalize_issue
 from app.item_types import (
     ITEM_TYPES,
@@ -68,6 +69,7 @@ class Section:
     kind: str  # "fields", "text" or "table"; selects the sections/ partial
     label: str
     fields: list[tuple[str, str, str | None]] = field(default_factory=list)  # label, value, URL
+    facet_fields: dict[int, str] = field(default_factory=dict)  # field index, facet key
     text: str = ""
     headers: list[str] = field(default_factory=list)
     # Table cells are (value, URL).
@@ -81,7 +83,7 @@ class Tab:
     key: str
     label: str
     template: str | None
-    sections: list[Section]
+    sections: list[Section] | None
 
 
 @dataclass
@@ -269,6 +271,7 @@ def _keys_sql(
     sort_columns: tuple[str, ...] = (),
     identifier_filter: str | None = None,
     title_filter: str | None = None,
+    facets: tuple[Facet, ...] = (),
 ) -> str:
     sort_keys = ""
     if sort_columns:
@@ -280,9 +283,12 @@ def _keys_sql(
                 f"{_text(column)} AS sort_{index}" for index, column in enumerate(sort_columns)
             )
         )
+    facet_values = "".join(
+        f", {_text(facet.column(spec))} AS facet_{index}" for index, facet in enumerate(facets)
+    )
     return (
         f"SELECT '{spec.key}' AS type, {quote(spec.pk)} AS id, {_text(spec.title)} AS title"
-        f"{sort_keys} "
+        f"{sort_keys}{facet_values} "
         f"FROM {quote(spec.table)}"
         + _where_sql(spec, n_terms, location, identifier_filter, title_filter)
     )
@@ -359,8 +365,11 @@ def _natural_page(
     sort_columns: tuple[str, ...] = (),
     identifier_filter: str | None = None,
     title_filter: str | None = None,
+    facet_filters: Mapping[str, set[str]] | None = None,
 ) -> Page:
     # Sorting happens here because the database has no portable natural collation.
+    facet_filters = facet_filters or {}
+    facets = tuple(FACETS[key] for key in facet_filters)
     union = " UNION ALL ".join(
         _keys_sql(
             s,
@@ -369,11 +378,24 @@ def _natural_page(
             sort_columns if issue_direction else (),
             identifier_filter,
             title_filter,
+            facets,
         )
         for s in specs
     )
     title_key = title_sort_key(numbers) if numbers else lambda title: (title or "").lower()
+    if not numbers and not issue_direction:
+        union = f"SELECT * FROM ({union}) u ORDER BY lower(title), type, id"
     rows = conn.execute(text(union), params).all()
+    if facets:
+        rows = [
+            row
+            for row in rows
+            if all(
+                facet_filters[facet.key]
+                <= {term.casefold() for term in parse_values(row._mapping[f"facet_{index}"])}
+                for index, facet in enumerate(facets)
+            )
+        ]
     if issue_direction:
         spec = specs[0]
         nulls_first = {}
@@ -419,8 +441,10 @@ def _natural_page(
             return (left.id > right.id) - (left.id < right.id)
 
         keys = sorted(rows, key=cmp_to_key(compare_rows))
-    else:
+    elif numbers:
         keys = sorted(rows, key=lambda row: (title_key(row.title), row.type, row.id))
+    else:
+        keys = rows
     total = len(keys)
     page = max(1, min(page, max(1, -(-total // page_size))))
     window = keys[(page - 1) * page_size : page * page_size]
@@ -454,6 +478,8 @@ def search(
     issue_direction: str | None = None,
     identifier_filter: str | None = None,
     title_filter: str | None = None,
+    *,
+    facet_filters: Mapping[str, Sequence[str]] | None = None,
 ) -> Page:
     """Search the given types (all available if empty). An empty query lists everything.
 
@@ -462,11 +488,25 @@ def search(
     location; "UNKNOWN" also keeps items with none. `issue_direction` enables the
     registered issue ordering for a periodical browse page. `identifier_filter`
     matches the registered identifier column exactly. `title_filter` matches the
-    title exactly and requires a missing or blank identifier.
+    title exactly and requires a missing or blank identifier. All nonblank values
+    in `facet_filters` must match whole, casefolded field values.
     """
+    selected_facets: dict[str, set[str]] = {}
+    for key, values in (facet_filters or {}).items():
+        if key not in FACETS:
+            raise ValueError(f"Unknown facet: {key}")
+        normalized = {value.strip().casefold() for value in values if value.strip()}
+        if normalized:
+            selected_facets[key] = normalized
     specs = [catalog.types[k] for k in type_keys if k in catalog.types] or list(
         catalog.types.values()
     )
+    if selected_facets:
+        specs = [
+            spec
+            for spec in specs
+            if all(FACETS[key].column(spec) is not None for key in selected_facets)
+        ]
     if not specs:
         return Page([], 0, 1, page_size)
     terms = parse_terms(query)
@@ -494,8 +534,9 @@ def search(
             sort_columns,
             identifier_filter,
             title_filter,
+            selected_facets,
         )
-    if natural:
+    if natural or selected_facets:
         return _natural_page(
             conn,
             specs,
@@ -507,6 +548,7 @@ def search(
             location,
             identifier_filter=identifier_filter,
             title_filter=title_filter,
+            facet_filters=selected_facets,
         )
     union = " UNION ALL ".join(
         _select_sql(s, len(terms), location, identifier_filter, title_filter) for s in specs
@@ -541,6 +583,19 @@ def recent(conn: Connection, spec: ItemType, limit: int, location: str | None = 
 
 def _registered_specs(catalog: Catalog) -> list[ItemType]:
     return [s for s in catalog.types.values() if s.location and s.location_type]
+
+
+def facet_values(conn: Connection, specs: list[ItemType], facet: Facet) -> list[str]:
+    """Read the available facet fields from registry-approved item types."""
+    values = []
+    for spec in specs:
+        column = facet.column(spec)
+        if column is None:
+            continue
+        sql = f"SELECT {_text(column)} FROM {quote(spec.table)}"
+        values.extend(value for value in conn.execute(text(sql)).scalars() if value is not None)
+    conn.rollback()
+    return values
 
 
 def location_options(conn: Connection, catalog: Catalog) -> list[str]:
@@ -726,12 +781,21 @@ def _load_sections(
     for s in tab.sections:
         if isinstance(s, FieldsSection):
             pairs = []
+            facet_fields = {}
             for column, label in s.fields:
                 value = values.get(column, "")
                 if not value or (column == "display_number" and value == "-1"):
                     continue
                 if column in {"issueno", "issuevolume"} and value == "0":
                     continue
+                facet_key = next(
+                    (key for key, facet_column in spec.facet_columns if column == facet_column),
+                    None,
+                )
+                if facet_key:
+                    if not parse_values(value):
+                        continue
+                    facet_fields[len(pairs)] = facet_key
                 if column == spec.location:
                     url = _location_url(conn, catalog, spec, value)
                 elif spec.key in {"journal", "magazine"} and column == spec.identifier:
@@ -740,7 +804,7 @@ def _load_sections(
                     url = None
                 pairs.append((label, value, url))
             if pairs:
-                sections.append(Section("fields", "", fields=pairs))
+                sections.append(Section("fields", "", fields=pairs, facet_fields=facet_fields))
         elif isinstance(s, TextSection):
             if values.get(s.column):
                 sections.append(Section("text", s.label, text=values[s.column]))
