@@ -79,6 +79,8 @@ All settings are environment variables; see [.env.example](.env.example).
 | `/terms/{facet}?q=&page=` | Browse and search category, genre, author, artist, director, actor, publisher, developer, client, studio or recording label names across eligible item types |
 | `/terms/{facet}/{type}?q=&page=` | Browse and search category, genre, author, artist, director, actor, publisher, developer, client, studio or recording label names for one eligible type |
 | `/browse/{type}/by-series?page=` | Browse journal or magazine series by their newest issues |
+| `/series/book/by-title/{title}?sort=&page=` | Browse books in one normalized, exact series title, ordered by volume |
+| `/series/book?kind=title&value=&sort=&page=` | Query-parameter form of a book series URL |
 | `/location/{name}` | Recently added items at a location; `UNKNOWN` lists items with none |
 | `/item/{type}/{id}` | Item details and availability |
 | `/cover/{type}/{id}?side=front\|back` | Cover image from the database |
@@ -100,6 +102,13 @@ global search or type browse results according to index scope. Item details
 link each name to the corresponding filtered browse page by default; set
 `BIBLIOTEQ_FACET_LINK_TARGET=search` to target global search instead. Values
 longer than the 500-character filter limit are displayed without a link.
+
+Book `series_title` values may contain multiple newline-delimited series names.
+The application strips surrounding whitespace, collapses internal whitespace,
+and treats each non-empty line as a separate, case-sensitive series membership.
+A multi-series book appears on every matching series page. Its
+`volume_number` belongs only to the first non-empty series line; later series
+pages list the book without a volume and after numbered volumes.
 
 ## Production
 

@@ -468,6 +468,20 @@ def test_book_series_is_exact_and_rejects_id_and_unscoped_routes(client, book_se
     assert client.get("/browse/book/by-series").status_code == 404
 
 
+def test_book_series_respects_root_path(client):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app, root_path="/library") as mounted:
+        item = mounted.get("/library/item/book/2")
+        assert "/library/series/book/by-title/Dune%20Chronicles" in item.text
+
+        series = mounted.get("/library/series/book/by-title/Dune%20Chronicles")
+        assert series.status_code == 200
+        assert 'action="/library/series/book/by-title/Dune%20Chronicles"' in series.text
+
+
 def test_book_item_links_each_normalized_series(client, book_series_rows):
     item = client.get("/item/book/9102").text
     assert (

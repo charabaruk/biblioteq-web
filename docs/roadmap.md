@@ -22,7 +22,7 @@ Proposed focus:
 
 Proposed focus:
 
-- Add book series pages (grouping books that share a non-empty series title and showing volume strings).
+- Add book series pages (grouping books that share a non-empty series title and showing volume strings). *(done)*
 - Add publication-level detail pages for journals and magazines, grouping issues by ISSN.
 - Add category browsing and author/artist browsing.
 - Improve search with call-number and Dewey-class lookup.

@@ -41,7 +41,7 @@ Playwright. If Chromium is not installed, the tests skip with a hint.
 
 | File | Layer | Covers |
 | --- | --- | --- |
-| `tests/a11y/test_axe.py` | Rendered-DOM rules | axe-core scan (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) of each template and state: home, search (empty, results, none, category-filtered), browse (including category-filtered), category, genre, author, artist, director, actor, publisher, developer, client, studio and recording-label term indexes (filtered and unfiltered), creator-filtered browse and search, item, error pages, and the item page with the lazy tab loaded |
+| `tests/a11y/test_axe.py` | Rendered-DOM rules | axe-core scan (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) of each template and state: home, search (empty, results, none, category-filtered), browse (including category-filtered), category, genre, author, artist, director, actor, publisher, developer, client, studio and recording-label term indexes (filtered and unfiltered), creator-filtered browse and search, periodical and book series pages, item, error pages, and the item page with the lazy tab loaded |
 | `tests/a11y/test_behaviour.py` | Scripted behaviour | Tabs without JavaScript, roving tabindex and arrow keys, in-page lazy loading without extra history entries, deep links, facet-index filtering and browse navigation without JavaScript, visible focus indicators, reflow at 320 px |
 
 ### Adding a page or state

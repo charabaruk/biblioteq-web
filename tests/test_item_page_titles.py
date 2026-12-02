@@ -34,7 +34,9 @@ def test_book_with_series_only_shows_the_series(client):
 
 
 def test_book_without_series_has_no_subtitle(client):
-    assert 'class="subtitle"' not in client.get("/item/book/3").text
+    html = client.get("/item/book/3").text
+    assert 'class="subtitle"' not in html
+    assert "/series/book/" not in html
 
 
 def test_book_multi_series_subtitle_links_each_title_and_shows_first_volume_only(client, db_url):

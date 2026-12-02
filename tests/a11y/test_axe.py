@@ -53,6 +53,7 @@ PAGES = {
     "item-no-description": "/item/book/2",
     "series-no-issn": "/series/journal/by-title/Hidden%20Journal%20Values",
     "series-choices": "/series/journal/by-title/Shared%20Journal",
+    "series-book": "/series/book/by-title/Dune%20Chronicles",
     "item-no-issn": "/item/journal/1",
     "not-found-item": "/item/book/9999",
     "not-found-type": "/browse/nope",

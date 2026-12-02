@@ -327,6 +327,25 @@ def test_book_series_sorts_roman_numerals_as_plain_text(conn_and_catalog):
     assert [item["id"] for item in result.items.items] == [121, 120, 122]
 
 
+def test_book_series_breaks_volume_and_title_ties_by_primary_key(conn_and_catalog):
+    conn, catalog = conn_and_catalog
+    conn.execute(
+        text(
+            "INSERT INTO book (myoid, title, series_title, volume_number, quantity) "
+            "VALUES (130, 'Same', 'Tie Series', '2', 1), "
+            "(129, 'Same', 'Tie Series', '2', 1)"
+        )
+    )
+    conn.commit()
+
+    result = repository.get_series(
+        conn, catalog, catalog.types["book"], "Tie Series", 1, 10, "asc", "integer"
+    )
+
+    assert result is not None
+    assert [item["id"] for item in result.items.items] == [129, 130]
+
+
 def test_periodical_series_breaks_issue_ties_by_primary_key(conn_and_catalog):
     conn, catalog = conn_and_catalog
     conn.execute(
