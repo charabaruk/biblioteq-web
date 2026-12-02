@@ -31,12 +31,14 @@ Babel is included in the development requirements. Install or refresh the projec
 .venv/bin/pip install -r requirements-dev.txt
 ```
 
-After changing translatable strings, regenerate the template. The project version should match `pyproject.toml`:
+After changing translatable strings, regenerate the template. Also regenerate it while preparing
+every release, even if no translatable strings changed, so the catalog metadata records the
+release version. In either case, the `--version` value must match `pyproject.toml`:
 
 ```sh
 .venv/bin/pybabel extract -F babel.cfg \
   --project=biblioteq-web \
-  --version=0.2.0 \
+  --version=X.Y.Z \
   --copyright-holder='Chris Charabaruk' \
   --msgid-bugs-address=https://github.com/charabaruk/biblioteq-web/issues \
   -o app/locales/messages.pot .

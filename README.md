@@ -145,7 +145,7 @@ Project planning: [roadmap](docs/roadmap.md) and [candidate features](docs/candi
 ## Releases
 
 Releases follow [Semantic Versioning](https://semver.org/). See [CHANGELOG.md](CHANGELOG.md) for
-release history.
+release history and [the release process](docs/releases.md) for versioning and support branches.
 
 ## License
 

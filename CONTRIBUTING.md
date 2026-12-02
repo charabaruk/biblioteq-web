@@ -19,8 +19,9 @@ pull request that touches templates, CSS or script:
 - Images added to a page are either marked decorative (`alt=""`) or given a generated
   description.
 
-Fixing an accessibility problem is a normal change: list it under `Changed`, `Added` or
-`Fixed` in `CHANGELOG.md` per Common Changelog, never in a separate accessibility section.
+Fixing an accessibility problem is a normal change: list it in `CHANGELOG.md` per Common
+Changelog, never in a separate accessibility section. Keep sections in this order: `Changed`,
+`Added`, `Removed`, `Fixed`, omitting empty sections.
 
 ## Commits
 
@@ -35,3 +36,6 @@ Fixing an accessibility problem is a normal change: list it under `Changed`, `Ad
 ## Development
 
 Run `ruff check .` and `pytest` before opening a pull request.
+
+Follow [the release process](docs/releases.md) when preparing a release or updating a published
+version line.

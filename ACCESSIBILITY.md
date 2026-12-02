@@ -243,9 +243,9 @@ not an exemption.
 - **Contributing.** `CONTRIBUTING.md` carries a short pre-PR accessibility checklist.
 - **Issues.** `.github/ISSUE_TEMPLATE/accessibility.md` is the template for accessibility
   defects and improvements.
-- **Changelog.** Accessibility fixes and improvements are listed in the existing
-  `Changed` / `Added` / `Fixed` groups of `CHANGELOG.md` under Common Changelog, in the
-  imperative mood, with a reference — never in a separate accessibility section.
+- **Changelog.** Accessibility fixes and improvements are listed in the existing groups of
+  `CHANGELOG.md` under Common Changelog, in the imperative mood, with a reference — never in a
+  separate accessibility section. Follow the release process for group ordering.
 - **Architecture.** The conformance target is recorded in
   [ADR-0009](docs/arch/decisions/0009-wcag-22-aa-conformance.md). Changing the target level
   requires a superseding ADR; the rules themselves are changed here.

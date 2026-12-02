@@ -3,8 +3,9 @@
 ## Supported versions
 
 biblioteq-web is maintained on a best-effort basis. Security fixes are made
-against the latest minor release line only. Fixes land in the newest patch
-release of that line; earlier minor lines are not patched.
+against the latest minor release line only, on its dedicated `support/X.Y`
+branch. Fixes land in the next patch release of that line and are then merged
+back into `main`; earlier minor lines are not patched.
 
 | Version | Supported |
 | --- | --- |
