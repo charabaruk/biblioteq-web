@@ -6,6 +6,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import Field
 from sqlalchemy import Connection
 
 from app import repository
@@ -22,8 +23,28 @@ router = APIRouter()
 ItemId = Annotated[int, Path(ge=0, le=2**63 - 1)]
 PageNo = Annotated[int, Query(ge=1, le=100000)]
 LocationFilter = Annotated[str, Query(max_length=500)]
+FacetValue = Annotated[str, Field(max_length=500)]
 SortDirection = Literal["asc", "desc"]
 HOME_RECENT = 6
+
+
+def _facet_filters(category: list[str] | None, genre: list[str] | None) -> dict[str, list[str]]:
+    filters = {}
+    for key, values in (("category", category), ("genre", genre)):
+        seen: set[str] = set()
+        selected = []
+        for value in values or []:
+            value = value.strip()
+            if value and value.casefold() not in seen:
+                selected.append(value)
+                seen.add(value.casefold())
+        if selected:
+            filters[key] = selected
+    return filters
+
+
+def _facet_query(filters: dict[str, list[str]]) -> list[tuple[str, str]]:
+    return [(key, value) for key, values in filters.items() for value in values]
 
 
 def _local_redirect_target(target: str, root_path: str) -> str:
@@ -119,28 +140,35 @@ def search(
     q: Annotated[str | None, Query(max_length=200)] = None,
     type: Annotated[str, Query(max_length=40)] = "",
     location: LocationFilter = "",
+    category: Annotated[list[FacetValue] | None, Query()] = None,
+    genre: Annotated[list[FacetValue] | None, Query()] = None,
     page: PageNo = 1,
     conn: Connection = Depends(get_conn),
     catalog: Catalog = Depends(get_localized_catalog),
 ):
     selected = [type] if type in catalog.types else []
     settings = get_settings()
+    filters = _facet_filters(category, genre)
+    params = (
+        ([("q", q)] if q is not None else [])
+        + ([("type", type)] if type else [])
+        + ([("location", location)] if location else [])
+    )
     result = None
     pager = None
-    if q is not None:
+    if q is not None or filters:
         result = repository.search(
             conn,
             catalog,
-            q,
+            q or "",
             selected,
             page,
             settings.page_size,
             settings.title_sort,
             location or None,
+            facet_filters=filters,
         )
-        pager = "/search?" + urlencode(
-            {"q": q, "type": type, **({"location": location} if location else {})}
-        )
+        pager = "/search?" + urlencode(params + _facet_query(filters))
     return templates.TemplateResponse(
         request,
         "search.html",
@@ -149,6 +177,7 @@ def search(
             "q": q or "",
             "selected_type": type,
             "location": location,
+            "facet_filters": filters,
             "locations": repository.location_options(conn, catalog),
             "result": result,
             "pager": pager,

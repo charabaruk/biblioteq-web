@@ -4,6 +4,7 @@
 {% block content %}
 <h1>{{ _('Search the collection') }}</h1>
 <form action="{{ base }}/search" method="get" class="search-form search-page-form">
+  {% for key, values in facet_filters.items() %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endfor %}
   <div class="search-query-row">
     <input type="search" name="q" value="{{ q }}" aria-label="{{ pgettext('aria-label', 'Search') }}">
     <button type="submit">{{ pgettext('button', 'Search') }}</button>

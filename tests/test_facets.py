@@ -1,7 +1,10 @@
 import sqlite3
 from dataclasses import replace
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app import facet_service, repository
@@ -195,3 +198,72 @@ def test_unknown_facet_is_rejected(facet_catalog):
     conn, catalog = facet_catalog
     with pytest.raises(ValueError, match="Unknown facet"):
         repository.search(conn, catalog, "", [], 1, 10, facet_filters={"invalid": ["term"]})
+
+
+@pytest.fixture
+def facet_client(facet_catalog, monkeypatch):
+    from app.config import get_settings
+    from app.db import get_conn
+    from app.deps import get_catalog
+    from app.main import app
+
+    conn, catalog = facet_catalog
+    monkeypatch.setenv("BIBLIOTEQ_PAGE_SIZE", "1")
+    get_settings.cache_clear()
+    app.dependency_overrides[get_conn] = lambda: conn
+    app.dependency_overrides[get_catalog] = lambda: catalog
+    try:
+        with TestClient(app, root_path="/library") as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_conn)
+        app.dependency_overrides.pop(get_catalog)
+        get_settings.cache_clear()
+
+
+class _PageLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.inputs = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "a" and "href" in attrs:
+            self.links.append(attrs["href"])
+        if tag == "input" and attrs.get("type") == "hidden":
+            self.inputs.append((attrs.get("name"), attrs.get("value")))
+
+
+def test_search_facet_only_and_pagination_preserve_values(facet_client):
+    response = facet_client.get(
+        "/search", params=[("category", "history"), ("category", "strasse")]
+    )
+    assert response.status_code == 200
+    assert "2 results" in response.text
+    assert 'data-type="book"' in response.text
+    page = _PageLinks()
+    page.feed(response.text)
+    assert ("category", "history") in page.inputs
+    assert ("category", "strasse") in page.inputs
+    next_link = next(link for link in page.links if "page=2" in link)
+    assert next_link.startswith("/library/search?")
+    assert parse_qs(urlsplit(next_link).query) == {
+        "category": ["history", "strasse"],
+        "page": ["2"],
+    }
+
+
+def test_search_filters_support_special_characters_and_blank_values(facet_client, facet_catalog):
+    conn, _ = facet_catalog
+    conn.execute(text("UPDATE book SET category = :value WHERE myoid = 1"), {"value": "A&B / 100%"})
+    conn.commit()
+    response = facet_client.get("/search", params=[("category", " A&B / 100% "), ("genre", " ")])
+    assert response.status_code == 200
+    assert "1 result" in response.text
+    assert 'value="A&amp;B / 100%"' in response.text
+    assert "result" not in facet_client.get("/search?category=%20").text
+
+
+def test_search_enforces_facet_value_length(facet_client):
+    assert facet_client.get("/search", params={"category": "x" * 501}).status_code == 422

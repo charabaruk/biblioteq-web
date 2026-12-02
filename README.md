@@ -73,13 +73,19 @@ All settings are environment variables; see [.env.example](.env.example).
 | Path | Description |
 | --- | --- |
 | `/` | Search form and recently added items |
-| `/search?q=&type=&location=&page=` | Search across item types, optionally at one location |
+| `/search?q=&type=&location=&category=&genre=&page=` | Search across item types, optionally filtered by location and facets |
 | `/browse/{type}?location=&page=` | Browse one item type, optionally at one location |
 | `/browse/{type}/by-series?page=` | Browse journal or magazine series by their newest issues |
 | `/location/{name}` | Recently added items at a location; `UNKNOWN` lists items with none |
 | `/item/{type}/{id}` | Item details and availability |
 | `/cover/{type}/{id}?side=front\|back` | Cover image from the database |
 | `/healthz`, `/readyz` | Liveness and database readiness |
+
+Search accepts repeated `category` and `genre` parameters, for example
+`/search?category=History&category=Science`. Every supplied value must match a
+whole, newline-delimited field value, ignoring case and surrounding whitespace.
+Facet-only searches do not require `q`. Types without the requested facet do not
+match; category and genre remain distinct.
 
 ## Production
 
